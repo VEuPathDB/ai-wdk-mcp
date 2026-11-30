@@ -45,9 +45,9 @@ def _values(facets: list[dict[str, object]], term: str) -> object:
 def test_every_facet_value_is_kept() -> None:
     whole = {field.term: field.members for field in _samples().facets().root}
 
-    assert sum(len(values) for values in whole.values()) == 1521
+    assert sum(len(values) for values in whole.values()) == 1549
     assert "Gambia" in whole[_COUNTRY]
-    assert len(whole[_SAMPLE_NAME]) == 537
+    assert len(whole[_SAMPLE_NAME]) == 545
 
 
 def test_a_read_shows_a_short_facet_whole_and_a_long_one_cut() -> None:
@@ -55,9 +55,9 @@ def test_a_read_shows_a_short_facet_whole_and_a_long_one_cut() -> None:
     shown = read["filterFields"]
 
     assert "Gambia" in _values(shown, _COUNTRY)
-    assert len(_values(shown, _COUNTRY)) == 20
+    assert len(_values(shown, _COUNTRY)) == 21
     assert len(_values(shown, _SAMPLE_NAME)) == TOP_K
-    assert f"Sample name ({TOP_K} of 537)" in read["filterFieldsNote"]
+    assert f"Sample name ({TOP_K} of 545)" in read["filterFieldsNote"]
     assert "Country" not in read["filterFieldsNote"]
 
 

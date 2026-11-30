@@ -33,7 +33,7 @@ def test_a_plasmodb_organism_slot_holds_every_organism() -> None:
 
     slot = _open_slot(organism)
 
-    assert len(slot.options) == 90
+    assert len(slot.options) == 92
     assert slot.options.index("Plasmodium falciparum 3D7") == 25
 
 
@@ -46,10 +46,10 @@ def test_a_vectorbase_organism_slot_holds_the_mosquitoes_after_the_ticks() -> No
 
     slot = _open_slot(organism)
 
-    assert len(slot.options) == 189
+    assert len(slot.options) == 191
     assert slot.options[:3] == ["Arthropoda", "Arachnida", "Ixodida"]
-    assert slot.options.index("Anopheles gambiae PEST") == 113
-    assert slot.options.index("Aedes aegypti LVP_AGWG") == 44
+    assert slot.options.index("Anopheles gambiae PEST") == 115
+    assert slot.options.index("Aedes aegypti LVP_AGWG") == 46
 
 
 @pytest.mark.skipif(
@@ -62,6 +62,6 @@ def test_a_contrast_slot_holds_every_value_the_site_sent() -> None:
     slot = _contrast_open_slot(reference)
 
     options = [json.loads(option) for option in slot.options]
-    assert len(options) == 1521
+    assert len(options) == 1549
     assert [{"field": "VAR_8e68b3e5", "value": ["Gambia"]}] in options
     assert [{"field": "VAR_41eb2167", "value": ["UGK_661.1"]}] in options

@@ -5,10 +5,12 @@ import pytest
 from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
 from tests._support import group_count_site
 from tests._support.group_cloud_site import (
+    PLAS_HALVES,
     CloudSite,
     Codes,
     cloud_body,
     cloud_counts,
+    plas_cloud,
     recorded,
     recorded_tree,
     serve_clouds,
@@ -43,6 +45,7 @@ from veupathdb_mcp.wdk import (
     compute_comparison,
     phyletic_counts,
 )
+from veupathdb_mcp.wdk.phyletic_counts import _halves, _ordered
 
 TREE = recorded_tree()
 CODES = set_codes()
@@ -50,7 +53,14 @@ TOX = frozenset(CODES.tox)
 PLAS = frozenset(CODES.plas)
 TGON = frozenset({"tgon"})
 PFAL = frozenset({"pfal"})
-PLAS_CLOUD = cloud_counts("r04_plas_groupcloud")
+HALVES = dict(
+    zip(
+        (frozenset(half) for half in _halves(_ordered(TREE, PLAS))),
+        PLAS_HALVES,
+        strict=True,
+    )
+)
+PLAS_CLOUD = plas_cloud()
 TGON_CLOUD = cloud_counts("r02_tgon_groupcloud")
 PFAL_CLOUD = cloud_counts("r02_pfal_groupcloud")
 LONE = {"tgon>=1T": len(TGON_CLOUD), "pfal>=1T": len(PFAL_CLOUD)}
@@ -72,15 +82,15 @@ def _term(raw: JSONObject) -> CompareTerm:
     return CompareTerm.model_validate(raw)
 
 
-def _ordered(genomes: Codes) -> tuple[str, ...]:
-    return tuple(node.code for node in TREE.nodes() if node.code in genomes)
-
-
 def _genus_groups(expression: str) -> int:
     plas = cover(TREE, PLAS)
     counted = {
         f"{cover(TREE, TOX)}>=1T": total_of("r01a_tox_ge1"),
         f"{plas}>=1T": total_of("r01b_plas_ge1"),
+        **{
+            f"{cover(TREE, half)}>=1T": total_of(f"{name}_ge1")
+            for half, name in HALVES.items()
+        },
     }
     if expression in counted:
         return counted[expression]
@@ -91,11 +101,14 @@ def _genus_groups(expression: str) -> int:
 def _genus_site(monkeypatch: pytest.MonkeyPatch) -> CloudSite:
     clouds: dict[Codes, JsonValue] = {
         TOX: recorded("r03_tox_groupcloud"),
-        PLAS: recorded("r04_plas_groupcloud"),
+        **{half: recorded(f"{name}_groupcloud") for half, name in HALVES.items()},
     }
     records = {
         TOX: cloud_counts("r03_tox_abbrevcloud").total(),
-        PLAS: cloud_counts("r04_plas_abbrevcloud").total(),
+        **{
+            half: cloud_counts(f"{name}_abbrevcloud").total()
+            for half, name in HALVES.items()
+        },
     }
     return serve_clouds(monkeypatch, CloudSite(clouds, records, _genus_groups), TREE)
 
@@ -129,12 +142,11 @@ class _Ladder(BaseModel):
 
 
 def _parts(genomes: Codes) -> list[tuple[str, ...]]:
-    ordered = _ordered(genomes)
+    ordered = _ordered(TREE, genomes)
     if len(ordered) == 1:
         return []
-    middle = len(ordered) // 2
-    first, second = frozenset(ordered[:middle]), frozenset(ordered[middle:])
-    return [ordered, *_parts(first), *_parts(second)]
+    first, second = _halves(ordered)
+    return [ordered, *_parts(frozenset(first)), *_parts(frozenset(second))]
 
 
 def _never(expression: str) -> int:
@@ -152,11 +164,11 @@ async def test_a_genus_mean_past_the_caps_is_computed_from_counts(
     result = await build_phyletic_expression("orthomcl", pattern)
 
     assert result.route == "computed"
-    assert (result.groups, result.both_held, result.left_only) == (7364, 1884, 5480)
-    assert (result.right_only, result.ties, result.residual_groups) == (0, 371, 1969)
+    assert (result.groups, result.both_held, result.left_only) == (7475, 1921, 5554)
+    assert (result.right_only, result.ties, result.residual_groups) == (0, 380, 1970)
     left, right = result.sets
-    assert (left.genomes, left.groups, left.proteins) == (15, 8014, 140798)
-    assert (right.genomes, right.groups, right.proteins) == (61, 9396, 333932)
+    assert (left.genomes, left.groups, left.proteins) == (15, 8140, 140798)
+    assert (right.genomes, right.groups, right.proteins) == (63, 10111, 348495)
     assert left.species[0].model_dump() == {
         "species": "Toxoplasma gondii",
         "genomes": 15,
@@ -165,17 +177,13 @@ async def test_a_genus_mean_past_the_caps_is_computed_from_counts(
         "species": "Plasmodium falciparum",
         "genomes": 20,
     }
-    assert sum(one.genomes for one in right.species) == 61
-    assert (result.probe_requests, result.compute_requests) == (17, 6)
+    assert sum(one.genomes for one in right.species) == 63
+    assert (result.probe_requests, result.compute_requests) == (17, 10)
     assert site.kinds()[:17] == ["groups"] * 17
-    assert site.kinds()[17:] == [
-        "groups",
-        "groups",
-        "cloud",
-        "records",
-        "cloud",
-        "records",
+    assert site.sent[17:21] == [
+        ("groups", f"{cover(TREE, genomes)}>=1T") for genomes in (TOX, PLAS, *HALVES)
     ]
+    assert site.kinds()[21:] == ["cloud", "records"] * 3
     assert site.most_in_flight == 1
 
 
@@ -200,7 +208,7 @@ async def test_a_genus_mean_at_twice_the_right_side(
         "orthomcl", _term(_compare(TOX, PLAS, "averages", factor=2))
     )
 
-    assert (result.both_held, result.left_only) == (317, 5480)
+    assert (result.both_held, result.left_only) == (331, 5554)
 
 
 @pytest.mark.parametrize("condition", ["at_least", "at_most", "exactly"])
@@ -226,7 +234,7 @@ async def test_one_genome_each_per_genome_matches_the_expression_ladder(
         "orthomcl", _term(_compare(TGON, PFAL, "per_genome"))
     )
 
-    assert (result.groups, result.both_held, result.left_only) == (3896, 362, 3534)
+    assert (result.groups, result.both_held, result.left_only) == (3969, 356, 3613)
     assert (result.probe_requests, result.compute_requests) == (0, 6)
     assert site.kinds() == ["groups", "groups", "cloud", "records", "cloud", "records"]
     assert all(0 < (budget or 0) <= CALL_SECONDS for budget in site.budgets)
@@ -284,7 +292,7 @@ async def test_an_under_cap_compare_still_writes_an_expression(
 
     result = await answer_phyletic_pattern("orthomcl", pattern)
 
-    assert (result.route, result.groups) == ("expression", 3896)
+    assert (result.route, result.groups) == ("expression", 3969)
 
 
 PAIR = PhyleticTree.from_taxa(
@@ -330,7 +338,7 @@ async def test_the_computed_ids_are_the_recorded_ladders_ids(
     )
 
     assert set(computed.group_ids) == _selected(written.expression)
-    assert computed.groups == written.groups == 3896
+    assert computed.groups == written.groups == 3969
 
 
 def _pfal_probes(expression: str) -> int:
@@ -360,8 +368,7 @@ async def test_a_fewer_than_compare_takes_the_right_only_groups_as_its_expressio
 async def test_a_set_past_the_word_cap_is_read_in_slices_and_summed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ordered = _ordered(TOX)
-    first, second = ordered[: len(ordered) // 2], ordered[len(ordered) // 2 :]
+    first, second = _halves(_ordered(TREE, TOX))
     whole = cloud_counts("r03_tox_groupcloud")
     spanning = next(group for group, count in whole.items() if count > 1)
     halves: tuple[Counter[str], Counter[str]] = (Counter(), Counter())
@@ -426,7 +433,7 @@ async def test_a_wide_per_genome_compare_needs_a_background_task(
     with pytest.raises(PerGenomeNeedsTaskError) as refused:
         await compute_comparison("orthomcl", _term(_compare(TOX, PLAS, "per_genome")))
 
-    assert (refused.value.genomes, refused.value.needed) == (76, 228)
+    assert (refused.value.genomes, refused.value.needed) == (78, 234)
     assert site.sent == []
 
 
@@ -458,7 +465,7 @@ async def test_an_expression_too_slow_to_count_is_computed_instead(
         "orthomcl", TypeAdapter(PhyleticPattern).validate_python(raw)
     )
 
-    assert (result.route, result.groups) == ("computed", 3896)
+    assert (result.route, result.groups) == ("computed", 3969)
     assert (result.probe_requests, result.compute_requests) == (5, 6)
 
 
@@ -531,8 +538,8 @@ async def test_a_compare_whose_least_expression_passes_a_cap_reads_no_probe(
     result = await answer_phyletic_pattern("orthomcl", pattern)
 
     assert result.route == "computed"
-    assert (result.probe_requests, result.compute_requests) == (0, 6)
-    assert site.kinds() == ["groups", "groups", "cloud", "records", "cloud", "records"]
+    assert (result.probe_requests, result.compute_requests) == (0, 10)
+    assert site.kinds() == ["groups"] * 4 + ["cloud", "records"] * 3
 
 
 async def test_counts_that_fit_but_slices_that_do_not_are_refused_before_a_cloud(

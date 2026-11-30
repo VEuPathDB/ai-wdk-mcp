@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
-from tests._support.filter_reads import FilterReadsDouble
+from tests._support.filter_reads import FilterReadsDouble, past_the_range
 from veupathdb import JSONObject
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import (
@@ -43,6 +43,7 @@ from .conftest import (
 )
 from .test_a_filter_statement_binds_by_its_facet import (
     ngs_snps,
+    total_variants,
     variant_characteristics,
 )
 
@@ -50,12 +51,23 @@ _PF = ["Plasmodium falciparum 3D7"]
 _ABOUT = ResolveContext(site_id="plasmodb")
 _RECORDED = needs_qa_recording("wdk/search_genes_by_ngs_snps.json")
 
-_TWO_MISSES: dict[str, JsonValue] = {
-    "organismSinglePick": _PF,
-    "organism_select_none": _PF,
-    "variation_sample_meta": [{"field": "sex", "value": ["female"]}],
-    "gene_variant_stats": [{"field": "total_variants", "value": {"min": 4824}}],
-}
+
+def past_the_total_variants() -> JsonValue:
+    return [
+        {
+            "field": "total_variants",
+            "value": {"min": past_the_range(total_variants())},
+        }
+    ]
+
+
+def _two_misses() -> dict[str, JsonValue]:
+    return {
+        "organismSinglePick": _PF,
+        "organism_select_none": _PF,
+        "variation_sample_meta": [{"field": "sex", "value": ["female"]}],
+        "gene_variant_stats": past_the_total_variants(),
+    }
 
 
 class _Row(BaseModel):
@@ -119,7 +131,7 @@ class TestAReadUnderParents:
         with pytest.raises(ValidationError) as refused:
             await read_under_parents(
                 serving(*ngs_snps(), *variant_characteristics()),
-                _TWO_MISSES,
+                _two_misses(),
                 _reads(),
                 about=_ABOUT,
             )
@@ -166,7 +178,7 @@ async def test_the_walk_names_two_filter_misses_at_once() -> None:
             filter_reads=_reads(),
             intent=ParamIntent(),
             search=SearchContext("plasmodb", "transcript", "GenesByNgsSnps"),
-            stated=_TWO_MISSES,
+            stated=_two_misses(),
             about=None,
         )
 

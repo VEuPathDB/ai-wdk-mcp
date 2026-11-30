@@ -2,7 +2,7 @@ from collections import Counter
 from fractions import Fraction
 
 import pytest
-from tests._support.group_cloud_site import cloud_counts
+from tests._support.group_cloud_site import cloud_counts, plas_cloud
 from tests._support.phyletic_truth import holds, synthetic_groups, synthetic_tree
 from veupathdb import JSONObject
 
@@ -21,7 +21,7 @@ from veupathdb_mcp.catalog.phyletic_pattern import Reading
 TGON = cloud_counts("r02_tgon_groupcloud")
 PFAL = cloud_counts("r02_pfal_groupcloud")
 TOX = cloud_counts("r03_tox_groupcloud")
-PLAS = cloud_counts("r04_plas_groupcloud")
+PLAS = plas_cloud()
 
 
 def _genome(counts: Counter[str]) -> SideCounts:
@@ -36,31 +36,31 @@ def test_one_genome_against_one_reproduces_the_expression_ladder(
         _genome(TGON), _genome(PFAL), reading, "more_than", Fraction(1)
     )
 
-    assert len(compared.groups) == 3896
-    assert (len(compared.both), len(compared.left_only)) == (362, 3534)
+    assert len(compared.groups) == 3969
+    assert (len(compared.both), len(compared.left_only)) == (356, 3613)
     assert compared.right_only == ()
 
 
 def test_the_genus_means_compare_over_the_groups_both_sets_hold() -> None:
     tox = SideCounts(genomes=15, totals=TOX)
-    plas = SideCounts(genomes=61, totals=PLAS)
+    plas = SideCounts(genomes=63, totals=PLAS)
 
     above = compare_counts(tox, plas, "averages", "more_than", Fraction(1))
     double = compare_counts(tox, plas, "averages", "more_than", Fraction(2))
     below = compare_counts(tox, plas, "averages", "fewer_than", Fraction(1))
 
     assert (len(above.both), len(above.left_only), len(above.right_only)) == (
-        1884,
-        5480,
+        1921,
+        5554,
         0,
     )
-    assert len(above.groups) == 1884 + 5480
-    assert (len(double.both), len(double.left_only)) == (317, 5480)
-    assert len(below.right_only) == 6862
-    assert len(below.both) == 2534 - 1884 - 371
-    assert above.ties == 371
+    assert len(above.groups) == 1921 + 5554
+    assert (len(double.both), len(double.left_only)) == (331, 5554)
+    assert len(below.right_only) == 7525
+    assert len(below.both) == 2586 - 1921 - 380
+    assert above.ties == 380
     assert above.residual == sum(group.startswith("OGR") for group in above.groups)
-    assert above.residual == 1 + 1968
+    assert above.residual == 1 + 1969
 
 
 @pytest.mark.parametrize("condition", ["at_least", "at_most", "exactly"])

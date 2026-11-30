@@ -15,6 +15,20 @@ from veupathdb.testing.wdk_fixtures import load_recorded
 from veupathdb.wdk import WDKOntologyTermSummary
 
 
+def recorded_summary(name: str) -> WDKOntologyTermSummary:
+    return WDKOntologyTermSummary.model_validate(load_recorded(name).json_body())
+
+
+def recorded_range(name: str, facet: FilterFacet) -> FacetRange:
+    span = FacetRange.of(recorded_summary(name), facet)
+    assert span is not None
+    return span
+
+
+def past_the_range(span: FacetRange) -> int:
+    return int(span.max) + 1
+
+
 @dataclass
 class FilterReadsDouble:
     """Answers each range from the recorded term summary its facet names, alone or
@@ -42,8 +56,7 @@ class FilterReadsDouble:
         name = held.get(facet.term)
         if name is None:
             return None
-        summary = WDKOntologyTermSummary.model_validate(load_recorded(name).json_body())
-        return FacetRange.of(summary, facet)
+        return FacetRange.of(recorded_summary(name), facet)
 
     async def selected(
         self, param: str, context: dict[str, str], value: FilterValue

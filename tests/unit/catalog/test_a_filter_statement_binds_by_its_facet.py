@@ -5,10 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests._support.filter_reads import FilterReadsDouble
+from tests._support.filter_reads import FilterReadsDouble, recorded_range
 from veupathdb.devtools import WDKExchange
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import (
+    FacetRange,
+    FilterFacets,
     FilterStatementError,
     FilterValue,
     NumberRange,
@@ -16,7 +18,7 @@ from veupathdb.domain.parameters import (
 )
 from veupathdb.testing import NEEDS_QA_RECORDING, needs_qa_recording
 from veupathdb.testing.wdk_fixtures import load_recorded
-from veupathdb.wdk import WDKParameter, WDKSearchResponse
+from veupathdb.wdk import WDKFilterParam, WDKParameter, WDKSearchResponse
 
 from veupathdb_mcp.catalog.param_dag import resolve_params_with_intent
 from veupathdb_mcp.catalog.param_intent import ParamIntent, Provenance
@@ -37,6 +39,19 @@ def variant_characteristics() -> list[WDKParameter]:
     exchange = WDKExchange.model_validate_json(_REFRESH.read_text())
     response = WDKSearchResponse.model_validate(exchange.response_json)
     return response.search_data.parameters or []
+
+
+def total_variants(
+    recording: str = "ontology_term_summary_total_variants",
+) -> FacetRange:
+    [param] = [
+        p
+        for p in variant_characteristics()
+        if p.name == "gene_variant_stats" and isinstance(p, WDKFilterParam)
+    ]
+    facet = FilterFacets.of(param).find("total_variants")
+    assert facet is not None
+    return recorded_range(recording, facet)
 
 
 def ngs_snps() -> list[WDKParameter]:

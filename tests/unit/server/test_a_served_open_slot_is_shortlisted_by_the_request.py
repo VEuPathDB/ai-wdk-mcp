@@ -74,7 +74,7 @@ async def test_a_sheet_sized_vocabulary_is_served_whole(
 
     slot = await _organism_slot("falciparum 3D7 genes with many exons")
 
-    assert len(slot.options) == 90
+    assert len(slot.options) == 92
     assert slot.options.index(_PF3D7) == 25
 
 
@@ -90,15 +90,15 @@ async def test_a_longer_vocabulary_is_served_as_the_requests_shortlist(
 ) -> None:
     infos = _portal_sheet()
     whole = next(i for i in infos if i.name == "organism").vocabulary()
-    assert len(whole) == 279 > DIRECT_MAX
-    assert [o.value for o in whole].index(_PF3D7) == 214 >= TOP_K
+    assert len(whole) == 283 > DIRECT_MAX
+    assert [o.value for o in whole].index(_PF3D7) == 216 >= TOP_K
     _serve(monkeypatch, infos)
 
     slot = await _organism_slot("falciparum 3D7 genes with many exons")
 
     assert len(slot.options) == TOP_K
     assert slot.options[0] == _PF3D7
-    assert "279 values" in slot.question
+    assert "283 values" in slot.question
     assert "query=" in slot.question
 
 
@@ -137,7 +137,7 @@ async def test_a_contrast_slot_is_served_as_the_requests_shortlist(
     assert sorted(
         (clause["field"], clause["value"]) for value in first for clause in value
     ) == [("VAR_8e68b3e5", ["Gambia"]), ("VAR_8e68b3e5", ["Kenya"])]
-    assert "1521 values" in comparison.question
+    assert "1549 values" in comparison.question
 
 
 def test_a_slot_within_the_sheet_limit_is_kept_as_it_is() -> None:

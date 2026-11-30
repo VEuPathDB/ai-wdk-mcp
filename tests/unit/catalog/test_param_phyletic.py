@@ -436,7 +436,7 @@ async def test_a_clade_match_names_its_genome_count() -> None:
         "code": "APIC",
         "label": "Apicomplexa",
         "leaf": False,
-        "genomes": 139,
+        "genomes": 142,
     }
 
 
@@ -455,7 +455,7 @@ async def test_a_genus_lists_its_genomes_by_species() -> None:
 
     sizes = {s["species"]: len(s["genomes"]) for s in result["species"]}
     assert (sum(sizes.values()), len(sizes), sizes["Plasmodium falciparum"]) == (
-        61,
+        63,
         23,
         20,
     )
@@ -490,7 +490,7 @@ async def test_genome_names_are_the_genomes_of_the_taxonomy(
 ) -> None:
     names = await genome_names("orthomcl")
 
-    assert (len(names), names["atum"]) == (857, "Agrobacterium fabrum str. C58")
+    assert (len(names), names["atum"]) == (888, "Agrobacterium fabrum str. C58")
     assert "APIC" not in names
     assert orthomcl == ["orthomcl"]
 

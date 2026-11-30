@@ -8,7 +8,8 @@
   "request_builder": "veupathdb_mcp.catalog.vocab_resolve.resolve_request",
   "mcp": "b14b810",
   "client": "veupathdb-py 0.9.0b10",
-  "recorded_for": "the offline vocabulary A/B, labelled set row r248; replayed to order a phyletic refusal's candidates"
+  "recorded_for": "the offline vocabulary A/B, labelled set row r248; replayed to order a phyletic refusal's candidates",
+  "recorded_again": "2026-11-30, OrthoMCL release 9 and the build 72 vocabularies"
  },
  "exchanges": [
   {
@@ -51,991 +52,991 @@
        },
        {
         "value": "e7",
-        "description": "Shigella flexneri"
+        "description": "Schistosoma japonicum F4M4"
        },
        {
         "value": "e8",
-        "description": "Phytophthora infestans T30-4"
+        "description": "Shigella flexneri"
        },
        {
         "value": "e9",
-        "description": "Pyrolobus fumarii 1A"
+        "description": "Phytophthora infestans T30-4"
        },
        {
         "value": "e10",
-        "description": "Plasmodium falciparum TG01"
+        "description": "Pyrolobus fumarii 1A"
        },
        {
         "value": "e11",
-        "description": "Plasmodium falciparum SN01"
+        "description": "Plasmodium falciparum TG01"
        },
        {
         "value": "e12",
-        "description": "Plasmodium falciparum 7G8 2019"
+        "description": "Plasmodium falciparum SN01"
        },
        {
         "value": "e13",
-        "description": "Plasmodium falciparum SD01"
+        "description": "Plasmodium falciparum 7G8 2019"
        },
        {
         "value": "e14",
-        "description": "Plasmodium fragile strain nilgiri"
+        "description": "Plasmodium falciparum SD01"
        },
        {
         "value": "e15",
-        "description": "Plasmodium falciparum NF166"
+        "description": "Plasmodium fragile strain nilgiri"
        },
        {
         "value": "e16",
-        "description": "Plasmodium falciparum NF54"
+        "description": "Plasmodium falciparum NF166"
        },
        {
         "value": "e17",
-        "description": "Plasmodium falciparum NF135.C10"
+        "description": "Plasmodium falciparum NF54"
        },
        {
         "value": "e18",
-        "description": "Plasmodium falciparum ML01"
+        "description": "Plasmodium falciparum NF135.C10"
        },
        {
         "value": "e19",
-        "description": "Plasmodium falciparum KH02"
+        "description": "Plasmodium falciparum ML01"
        },
        {
         "value": "e20",
-        "description": "Plasmodium falciparum KH01"
+        "description": "Plasmodium falciparum KH02"
        },
        {
         "value": "e21",
-        "description": "Plasmodium falciparum KE01"
+        "description": "Plasmodium falciparum KH01"
        },
        {
         "value": "e22",
-        "description": "Pseudocercospora fijiensis CIRAD86"
+        "description": "Plasmodium falciparum KE01"
        },
        {
         "value": "e23",
-        "description": "Plasmodium falciparum HB3"
+        "description": "Pseudocercospora fijiensis CIRAD86"
        },
        {
         "value": "e24",
-        "description": "Plasmodium falciparum GN01"
+        "description": "Plasmodium falciparum HB3"
        },
        {
         "value": "e25",
-        "description": "Plasmodium falciparum GB4"
+        "description": "Plasmodium falciparum GN01"
        },
        {
         "value": "e26",
-        "description": "Plasmodium falciparum GA01"
+        "description": "Plasmodium falciparum GB4"
        },
        {
         "value": "e27",
-        "description": "Plasmodium falciparum IT"
+        "description": "Plasmodium falciparum GA01"
        },
        {
         "value": "e28",
-        "description": "Plasmodium falciparum 7G8"
+        "description": "Plasmodium falciparum IT"
        },
        {
         "value": "e29",
-        "description": "Plasmodium falciparum Dd2"
+        "description": "Plasmodium falciparum 7G8"
        },
        {
         "value": "e30",
-        "description": "Plasmodium falciparum CD01"
+        "description": "Plasmodium falciparum Dd2"
        },
        {
         "value": "e31",
-        "description": "Peronospora effusa R13"
+        "description": "Plasmodium falciparum CD01"
        },
        {
         "value": "e32",
-        "description": "Ordospora colligata FI-SK-17-1"
+        "description": "Peronospora effusa R13"
        },
        {
         "value": "e33",
-        "description": "Naegleria fowleri strain Ty"
+        "description": "Ordospora colligata FI-SK-17-1"
        },
        {
         "value": "e34",
-        "description": "Naegleria fowleri ATCC 30863"
+        "description": "Naegleria fowleri strain Ty"
        },
        {
         "value": "e35",
-        "description": "Naegleria fowleri strain ATCC 30894"
+        "description": "Naegleria fowleri ATCC 30863"
        },
        {
         "value": "e36",
-        "description": "Ordospora pajunii FI-F-10"
+        "description": "Naegleria fowleri strain ATCC 30894"
        },
        {
         "value": "e37",
-        "description": "Monilinia fructicola CPMC6"
+        "description": "Ordospora pajunii FI-F-10"
        },
        {
         "value": "e38",
-        "description": "Macaca fascicularis REF"
+        "description": "Monilinia fructicola CPMC6"
        },
        {
         "value": "e39",
-        "description": "Leishmania major Friedlin 2021"
+        "description": "Macaca fascicularis REF"
        },
        {
         "value": "e40",
-        "description": "Leishmania infantum JPCM5"
+        "description": "Leishmania major Friedlin 2021"
        },
        {
         "value": "e41",
-        "description": "Loxodonta africana"
+        "description": "Leishmania infantum JPCM5"
        },
        {
         "value": "e42",
-        "description": "Hamiltosporidium tvaerminnensis FI-OER-3-3"
+        "description": "Loxodonta africana"
        },
        {
         "value": "e43",
-        "description": "Glossina fuscipes IAEA"
+        "description": "Hamiltosporidium tvaerminnensis FI-OER-3-3"
        },
        {
         "value": "e44",
-        "description": "Glossina fuscipes IAEA 2018"
+        "description": "Glossina fuscipes IAEA"
        },
        {
         "value": "e45",
-        "description": "Glossina fuscipes UG"
+        "description": "Glossina fuscipes IAEA 2018"
        },
        {
         "value": "e46",
-        "description": "Glossina fuscipes IAEA 2023"
+        "description": "Glossina fuscipes UG"
        },
        {
         "value": "e47",
-        "description": "Fusarium verticillioides 7600"
+        "description": "Glossina fuscipes IAEA 2023"
        },
        {
         "value": "e48",
-        "description": "Fusarium vanettenii 77-13-4"
+        "description": "Fusarium verticillioides 7600"
        },
        {
         "value": "e49",
-        "description": "Francisella tularensis subsp. tularensis SCHU S4"
+        "description": "Fusarium vanettenii 77-13-4"
        },
        {
         "value": "e50",
-        "description": "Fusarium solani FSSC 5 MPI-SDFR-AT-0091"
+        "description": "Francisella tularensis subsp. tularensis SCHU S4"
        },
        {
         "value": "e51",
-        "description": "Fusarium proliferatum ET1"
+        "description": "Fusarium solani FSSC 5 MPI-SDFR-AT-0091"
        },
        {
         "value": "e52",
-        "description": "Fusarium proliferatum strain NRRL62905"
+        "description": "Alternaria arborescens FERA 675"
        },
        {
         "value": "e53",
-        "description": "Fonsecaea pedrosoi CBS 271.37"
+        "description": "Fusarium pseudograminearum Class2-1C"
        },
        {
         "value": "e54",
-        "description": "Fusarium oxysporum f. sp. lycopersici 4287"
+        "description": "Fusarium proliferatum ET1"
        },
        {
         "value": "e55",
-        "description": "Fusarium odoratissimum strain race 4"
+        "description": "Fusarium proliferatum strain NRRL62905"
        },
        {
         "value": "e56",
-        "description": "Fusarium oxysporum f. sp. cubense race 1"
+        "description": "Fusarium poae DAOMC 252244"
        },
        {
         "value": "e57",
-        "description": "Fusarium oxysporum f. sp. melonis 26406"
+        "description": "Fonsecaea pedrosoi CBS 271.37"
        },
        {
         "value": "e58",
-        "description": "Fusarium oxysporum Fo47"
+        "description": "Fusarium oxysporum f. sp. lycopersici 4287"
        },
        {
         "value": "e59",
-        "description": "Fusarium odoratissimum NRRL 54006"
+        "description": "Fusarium odoratissimum strain race 4"
        },
        {
         "value": "e60",
-        "description": "Fusarium oxysporum NRRL 32931"
+        "description": "Fusarium oxysporum f. sp. cubense race 1"
        },
        {
         "value": "e61",
-        "description": "Fusarium oxysporum Strain Fo47 2020"
+        "description": "Fusarium oxysporum f. sp. melonis 26406"
        },
        {
         "value": "e62",
-        "description": "Fusarium oxysporum f. sp. conglutinans Fo5176"
+        "description": "Fusarium oxysporum Fo47"
        },
        {
         "value": "e63",
-        "description": "Fusobacterium nucleatum subsp. nucleatum ATCC 25586"
+        "description": "Fusarium odoratissimum NRRL 54006"
        },
        {
         "value": "e64",
-        "description": "Fusarium napiforme NRRL 25196"
+        "description": "Fusarium oxysporum NRRL 32931"
        },
        {
         "value": "e65",
-        "description": "Fonsecaea multimorphosa CBS 102226"
+        "description": "Fusarium oxysporum Strain Fo47 2020"
        },
        {
         "value": "e66",
-        "description": "Fusarium mangiferae MRC7560"
+        "description": "Fusarium oxysporum f. sp. conglutinans Fo5176"
        },
        {
         "value": "e67",
-        "description": "Fusarium graminearum PH-1"
+        "description": "Fusobacterium nucleatum subsp. nucleatum ATCC 25586"
        },
        {
         "value": "e68",
-        "description": "Fulvia fulva Race5_Kim"
+        "description": "Fusarium napiforme NRRL 25196"
        },
        {
         "value": "e69",
-        "description": "Fusarium fujikuroi IMI 58289"
+        "description": "Fonsecaea multimorphosa CBS 102226"
        },
        {
         "value": "e70",
-        "description": "Fusarium circinatum NRRL 25331"
+        "description": "Fusarium mangiferae MRC7560"
        },
        {
         "value": "e71",
-        "description": "Fonticula alba"
+        "description": "Fusarium graminearum KSU23468"
        },
        {
         "value": "e72",
-        "description": "Eptesicus fuscus TK198812"
+        "description": "Fusarium graminearum KSU23522"
        },
        {
         "value": "e73",
-        "description": "Eimeria flavescens A23"
+        "description": "Fusarium graminearum KSU23473"
        },
        {
         "value": "e74",
-        "description": "Eimeria falciformis Bayer Haberkorn 1970"
+        "description": "Fusarium graminearum PH-1"
        },
        {
         "value": "e75",
-        "description": "Emergomyces africanus CBS 136260"
+        "description": "Fusarium graminearum KSU23389"
        },
        {
         "value": "e76",
-        "description": "Debaryomyces fabryi CBS 789"
+        "description": "Fusarium graminearum CS3005"
        },
        {
         "value": "e77",
-        "description": "Cytauxzoon felis strain Winnie"
+        "description": "Fusarium graminearum CML3066"
        },
        {
         "value": "e78",
-        "description": "Ctenocephalides felis EL2017-DRISC"
+        "description": "Fulvia fulva Race5_Kim"
        },
        {
         "value": "e79",
-        "description": "Crithidia fasciculata strain Cf-Cl"
+        "description": "Fusarium fujikuroi IMI 58289"
        },
        {
         "value": "e80",
-        "description": "Cyberlindnera fabianii 65"
+        "description": "Fusarium culmorum Class2-1B"
        },
        {
         "value": "e81",
-        "description": "Cyclospora cayetanensis isolate NF1_C8"
+        "description": "Fusarium circinatum NRRL 25331"
        },
        {
         "value": "e82",
-        "description": "Cryptococcus cf. gattii MF34"
+        "description": "Fonticula alba"
        },
        {
         "value": "e83",
-        "description": "Biomphalaria pfeifferi KasaAsao"
+        "description": "Eptesicus fuscus TK198812"
        },
        {
         "value": "e84",
-        "description": "Botrytis cinerea B05.10"
+        "description": "Eimeria flavescens A23"
        },
        {
         "value": "e85",
-        "description": "Branchiostoma floridae"
+        "description": "Eimeria falciformis Bayer Haberkorn 1970"
        },
        {
         "value": "e86",
-        "description": "Anopheles funestus FUMOZ"
+        "description": "Emergomyces africanus CBS 136260"
        },
        {
         "value": "e87",
-        "description": "Aspergillus fumigatus Af293"
+        "description": "Debaryomyces fabryi CBS 789"
        },
        {
         "value": "e88",
-        "description": "Archaeoglobus fulgidus DSM 4304"
+        "description": "Cytauxzoon felis strain Winnie"
        },
        {
         "value": "e89",
-        "description": "Aspergillus fumigatus A1163"
+        "description": "Ctenocephalides felis EL2017-DRISC"
        },
        {
         "value": "e90",
-        "description": "Aspergillus fumigatus A1160"
+        "description": "Crithidia fasciculata strain Cf-Cl"
        },
        {
         "value": "e91",
-        "description": "Aspergillus flavus NRRL3357 2020"
+        "description": "Petasospora fabianii 65"
        },
        {
         "value": "e92",
-        "description": "Aspergillus flavus NRRL3357"
+        "description": "Cyclospora cayetanensis isolate NF1_C8"
        },
        {
         "value": "e93",
-        "description": "Aspergillus fischeri NRRL 181"
+        "description": "Cryptococcus cf. gattii MF34"
        },
        {
         "value": "e94",
-        "description": "Aspergillus fijiensis CBS 313.89"
+        "description": "Biomphalaria pfeifferi KasaAsao"
        },
        {
         "value": "e95",
-        "description": "Anopheles funestus AfunGA1"
+        "description": "Botrytis cinerea B05.10"
        },
        {
         "value": "e96",
-        "description": "Arthrobotrys flagrans CBS H-5679"
+        "description": "Branchiostoma floridae"
        },
        {
         "value": "e97",
-        "description": "Anopheles farauti FAR1"
+        "description": "Anopheles funestus FUMOZ"
        },
        {
         "value": "e98",
-        "description": "Aedes albopictus Foshan"
+        "description": "Aspergillus fumigatus Af293"
        },
        {
         "value": "e99",
-        "description": "Aedes albopictus Foshan FPA2023"
+        "description": "Archaeoglobus fulgidus DSM 4304"
        },
        {
         "value": "e100",
-        "description": "Rhodophyta"
+        "description": "Aspergillus fumigatus A1163"
        },
        {
         "value": "e101",
-        "description": "Proteobacteria"
+        "description": "Aspergillus fumigatus A1160"
        },
        {
         "value": "e102",
-        "description": "gamma-Proteobacteria"
+        "description": "Aspergillus flavus NRRL3357 2020"
        },
        {
         "value": "e103",
-        "description": "epsilon-Proteobacteria"
+        "description": "Aspergillus flavus NRRL3357"
        },
        {
         "value": "e104",
-        "description": "beta-Proteobacteria"
+        "description": "Aspergillus fischeri NRRL 181"
        },
        {
         "value": "e105",
-        "description": "alpha-Proteobacteria"
+        "description": "Aspergillus fijiensis CBS 313.89"
        },
        {
         "value": "e106",
-        "description": "Piroplasmida"
+        "description": "Anopheles funestus AfunGA1"
        },
        {
         "value": "e107",
-        "description": "Cryptophyta"
+        "description": "Arthrobotrys flagrans CBS H-5679"
        },
        {
         "value": "e108",
-        "description": "Apicomplexa"
+        "description": "Anopheles farauti FAR1"
        },
        {
         "value": "e109",
-        "description": "Puccinia striiformis 93TX-2"
+        "description": "Aedes albopictus Foshan"
        },
        {
         "value": "e110",
-        "description": "Anopheles culicifacies A-37"
+        "description": "Aedes albopictus Foshan FPA2023"
        },
        {
         "value": "e111",
-        "description": "Picrophilus oshimae DSM 9789"
+        "description": "Rhodophyta"
        },
        {
         "value": "e112",
-        "description": "Podosphaera aphanis DRCT72020"
+        "description": "Proteobacteria"
        },
        {
         "value": "e113",
-        "description": "Paratrypanosoma confusum CUL13"
+        "description": "gamma-Proteobacteria"
        },
        {
         "value": "e114",
-        "description": "Lomentospora prolificans JHH-5317"
+        "description": "epsilon-Proteobacteria"
        },
        {
         "value": "e115",
-        "description": "Puccinia striiformis strain 93-210"
+        "description": "beta-Proteobacteria"
        },
        {
         "value": "e116",
-        "description": "Plenodomus lingam JN3"
+        "description": "alpha-Proteobacteria"
        },
        {
         "value": "e117",
-        "description": "Pediculus humanus USDA"
+        "description": "Piroplasmida"
        },
        {
         "value": "e118",
-        "description": "Pyricularia oryzae BR32"
+        "description": "Cryptophyta"
        },
        {
         "value": "e119",
-        "description": "Chromera velia CCMP2878"
+        "description": "Apicomplexa"
        },
        {
         "value": "e120",
-        "description": "Pyricularia oryzae 70-15"
+        "description": "Puccinia striiformis 93TX-2"
        },
        {
         "value": "e121",
-        "description": "Porospora cf. gigantea B"
+        "description": "Anopheles culicifacies A-37"
        },
        {
         "value": "e122",
-        "description": "Porospora cf. gigantea A"
+        "description": "Picrophilus oshimae DSM 9789"
        },
        {
         "value": "e123",
-        "description": "Pneumocystis murina B123"
+        "description": "Podosphaera aphanis DRCT72020"
        },
        {
         "value": "e124",
-        "description": "Anncaliia algerae PRA339"
+        "description": "Paratrypanosoma confusum CUL13"
        },
        {
         "value": "e125",
-        "description": "Canis lupus familiaris isolate SID07034"
+        "description": "Lomentospora prolificans JHH-5317"
        },
        {
         "value": "e126",
-        "description": "Plasmodium reichenowi CDC"
+        "description": "Puccinia striiformis strain 93-210"
        },
        {
         "value": "e127",
-        "description": "Guillardia theta CCMP2712"
+        "description": "Plenodomus lingam JN3"
        },
        {
         "value": "e128",
-        "description": "Candida metapsilosis BP57"
+        "description": "Pediculus humanus USDA"
        },
        {
         "value": "e129",
-        "description": "Pneumocystis jirovecii RU7"
+        "description": "Pyricularia oryzae BR32"
        },
        {
         "value": "e130",
-        "description": "Phytophthora ramorum 14567"
+        "description": "Chromera velia CCMP2878"
        },
        {
         "value": "e131",
-        "description": "Blechomonas ayalai B08-376"
+        "description": "Pyricularia oryzae 70-15"
        },
        {
         "value": "e132",
-        "description": "Thermodesulfovibrio yellowstonii DSM 11347"
+        "description": "Porospora cf. gigantea B"
        },
        {
         "value": "e133",
-        "description": "Zymoseptoria tritici IPO323"
+        "description": "Porospora cf. gigantea A"
        },
        {
         "value": "e134",
-        "description": "Puccinia striiformis f. sp. tritici PST-130"
+        "description": "Pneumocystis murina B123"
        },
        {
         "value": "e135",
-        "description": "Phytophthora capsici LT1534"
+        "description": "Anncaliia algerae PRA339"
        },
        {
         "value": "e136",
-        "description": "Phytophthora cactorum 10300"
+        "description": "Canis lupus familiaris isolate SID07034"
        },
        {
         "value": "e137",
-        "description": "Mitosporidium daphniae UGP3"
+        "description": "Plasmodium reichenowi CDC"
        },
        {
         "value": "e138",
-        "description": "Danio rerio"
+        "description": "Guillardia theta CCMP2712"
        },
        {
         "value": "e139",
-        "description": "Catenaria anguillulae PL171"
+        "description": "Candida metapsilosis BP57"
        },
        {
         "value": "e140",
-        "description": "Candida parapsilosis CDC317"
+        "description": "Podosphaera xanthii YZU573"
        },
        {
         "value": "e141",
-        "description": "Trypanosoma cruzi Dm28c 2017"
+        "description": "Pneumocystis jirovecii RU7"
        },
        {
         "value": "e142",
-        "description": "Pneumocystis wakefieldiae 2A"
+        "description": "Phytophthora ramorum 14567"
        },
        {
         "value": "e143",
-        "description": "Plasmodium yoelii yoelii 17X"
+        "description": "Blechomonas ayalai B08-376"
        },
        {
         "value": "e144",
-        "description": "Plasmodium vinckei lentum DE"
+        "description": "Thermodesulfovibrio yellowstonii DSM 11347"
        },
        {
         "value": "e145",
-        "description": "Debaryomyces hansenii CBS767"
+        "description": "Zymoseptoria tritici IPO323"
        },
        {
         "value": "e146",
-        "description": "Plasmodium gaboni strain SY75"
+        "description": "Puccinia striiformis f. sp. tritici PST-130"
        },
        {
         "value": "e147",
-        "description": "Mycoplasmoides genitalium G37"
+        "description": "Phytophthora capsici LT1534"
        },
        {
         "value": "e148",
-        "description": "Culicoides sonorensis PIR-s-3"
+        "description": "Phytophthora cactorum 10300"
        },
        {
         "value": "e149",
-        "description": "Pyronema omphalodes CBS 100304"
+        "description": "Mitosporidium daphniae UGP3"
        },
        {
         "value": "e150",
-        "description": "Pyricularia pennisetigena Br36"
+        "description": "Danio rerio"
        },
        {
         "value": "e151",
-        "description": "Plasmodium yoelii yoelii 17XNL"
+        "description": "Catenaria anguillulae PL171"
        },
        {
         "value": "e152",
-        "description": "Phytopythium vexans DAOM BR484"
+        "description": "Trypanosoma cruzi Dm28c 2017"
        },
        {
         "value": "e153",
-        "description": "Monocercomonoides exilis PA203"
+        "description": "Pneumocystis wakefieldiae 2A"
        },
        {
         "value": "e154",
-        "description": "Gloeobacter violaceus PCC 7421"
+        "description": "Plasmodium yoelii yoelii 17X"
        },
        {
         "value": "e155",
-        "description": "Dictyoglomus turgidum DSM 6724"
+        "description": "Plasmodium vinckei lentum DE"
        },
        {
         "value": "e156",
-        "description": "Aphanomyces astaci strain APO3"
+        "description": "Debaryomyces hansenii CBS767"
        },
        {
         "value": "e157",
-        "description": "Puccinia graminis f. sp. tritici CRL 75-36-700-3"
+        "description": "Plasmodium gaboni strain SY75"
        },
        {
         "value": "e158",
-        "description": "Zymoseptoria tritici ST99CH_3D1"
+        "description": "Mycoplasmoides genitalium G37"
        },
        {
         "value": "e159",
-        "description": "Wolinella succinogenes DSM 1740"
+        "description": "Culicoides sonorensis PIR-s-3"
        },
        {
         "value": "e160",
-        "description": "Saccharomycodes ludwigii UTAD17"
+        "description": "Pyronema omphalodes CBS 100304"
        },
        {
         "value": "e161",
-        "description": "Pythium arrhenomanes ATCC 12531"
+        "description": "Pyricularia pennisetigena Br36"
        },
        {
         "value": "e162",
-        "description": "Phytophthora sojae strain P6497"
+        "description": "Pyrenophora teres f. teres 0-1"
        },
        {
         "value": "e163",
-        "description": "Leishmania major strain SD 75.1"
+        "description": "Plasmodium yoelii yoelii 17XNL"
        },
        {
         "value": "e164",
-        "description": "Haloquadratum walsbyi DSM 16790"
+        "description": "Phytopythium vexans DAOM BR484"
        },
        {
         "value": "e165",
-        "description": "Cryptococcus tetragattii IND107"
+        "description": "Monocercomonoides exilis PA203"
        },
        {
         "value": "e166",
-        "description": "Clostridium perfringens str. 13"
+        "description": "Gloeobacter violaceus PCC 7421"
        },
        {
         "value": "e167",
-        "description": "Allomyces macrogynus ATCC 38327"
+        "description": "Dictyoglomus turgidum DSM 6724"
        },
        {
         "value": "e168",
-        "description": "Vitrella brassicaformis CCMP3155"
+        "description": "Aphanomyces astaci strain APO3"
        },
        {
         "value": "e169",
-        "description": "Phytophthora nicotianae INRA-310"
+        "description": "Puccinia graminis f. sp. tritici CRL 75-36-700-3"
        },
        {
         "value": "e170",
-        "description": "Phialophora attinorum CBS 131958"
+        "description": "Zymoseptoria tritici ST99CH_3D1"
        },
        {
         "value": "e171",
-        "description": "Paecilomyces variotii CBS 101075"
+        "description": "Wolinella succinogenes DSM 1740"
        },
        {
         "value": "e172",
-        "description": "Mycobacterium tuberculosis H37Rv"
+        "description": "Saccharomycodes ludwigii UTAD17"
        },
        {
         "value": "e173",
-        "description": "Sulfolobus acidocaldarius DSM 639"
+        "description": "Pythium arrhenomanes ATCC 12531"
        },
        {
         "value": "e174",
-        "description": "Pythium aphanidermatum DAOM BR444"
+        "description": "Phytophthora sojae strain P6497"
        },
        {
         "value": "e175",
-        "description": "Puccinia sorghi strain RO10H11247"
+        "description": "Leishmania major strain SD 75.1"
        },
        {
         "value": "e176",
-        "description": "Pichia kudriavzevii strain CBS573"
+        "description": "Haloquadratum walsbyi DSM 16790"
        },
        {
         "value": "e177",
-        "description": "Phanerochaete chrysosporium RP-78"
+        "description": "Cryptococcus tetragattii IND107"
        },
        {
         "value": "e178",
-        "description": "Cryptococcus deneoformans B-3501A"
+        "description": "Allomyces macrogynus ATCC 38327"
        },
        {
         "value": "e179",
-        "description": "Apis mellifera"
+        "description": "Vitrella brassicaformis CCMP3155"
        },
        {
         "value": "e180",
-        "description": "Spizellomyces punctatus DAOM BR117"
+        "description": "Phytophthora nicotianae INRA-310"
        },
        {
         "value": "e181",
-        "description": "Spironucleus salmonicida ATCC50377"
+        "description": "Phialophora attinorum CBS 131958"
        },
        {
         "value": "e182",
-        "description": "Puccinia triticina 1-1 BBBD Race 1"
+        "description": "Paecilomyces variotii CBS 101075"
        },
        {
         "value": "e183",
-        "description": "Plasmodium vinckei brucechwatti DA"
+        "description": "Mycobacterium tuberculosis H37Rv"
        },
        {
         "value": "e184",
-        "description": "Paracoccidioides brasiliensis Pb03"
+        "description": "Lodderomyces parapsilosis CDC317"
        },
        {
         "value": "e185",
-        "description": "Trypanosoma brucei gambiense DAL972"
+        "description": "Sulfolobus acidocaldarius DSM 639"
        },
        {
         "value": "e186",
-        "description": "Plasmodium yoelii yoelii 17XNL 2023"
+        "description": "Pythium aphanidermatum DAOM BR444"
        },
        {
         "value": "e187",
-        "description": "Papilio machaon"
+        "description": "Puccinia sorghi strain RO10H11247"
        },
        {
         "value": "e188",
-        "description": "Pan troglodytes"
+        "description": "Pichia kudriavzevii strain CBS573"
        },
        {
         "value": "e189",
-        "description": "Plasmodium praefalciparum strain G01"
+        "description": "Phanerochaete chrysosporium RP-78"
        },
        {
         "value": "e190",
-        "description": "Verruconis gallopava strain CBS 43764"
+        "description": "Cryptococcus deneoformans B-3501A"
        },
        {
         "value": "e191",
-        "description": "Pseudogymnoascus destructans 20631-21"
+        "description": "Apis mellifera"
        },
        {
         "value": "e192",
-        "description": "Myotis lucifugus"
+        "description": "Spizellomyces punctatus DAOM BR117"
        },
        {
         "value": "e193",
-        "description": "Cryptosporidium hominis isolate 30976"
+        "description": "Spironucleus salmonicida ATCC50377"
        },
        {
         "value": "e194",
-        "description": "Bradyrhizobium diazoefficiens USDA 110"
+        "description": "Puccinia triticina 1-1 BBBD Race 1"
        },
        {
         "value": "e195",
-        "description": "Takifugu rubripes"
+        "description": "Plasmodium vinckei brucechwatti DA"
        },
        {
         "value": "e196",
-        "description": "Cryptosporidium ubiquitum isolate 39726"
+        "description": "Paracoccidioides brasiliensis Pb03"
        },
        {
         "value": "e197",
-        "description": "Cryptosporidium andersoni isolate 30847"
+        "description": "Clostridium perfringens ATCC 13124"
        },
        {
         "value": "e198",
-        "description": "Calditerrivibrio nitroreducens DSM 19672"
+        "description": "Trypanosoma brucei gambiense DAL972"
        },
        {
         "value": "e199",
-        "description": "Synechocystis sp. PCC 6803 substr. Kazusa"
+        "description": "Plasmodium yoelii yoelii 17XNL 2023"
        },
        {
         "value": "e200",
-        "description": "Pyrodictium occultum"
+        "description": "Papilio machaon"
        },
        {
         "value": "e201",
-        "description": "Plasmodium vivax PAM"
+        "description": "Pan troglodytes"
        },
        {
         "value": "e202",
-        "description": "Plasmodium vivax P01"
+        "description": "Plasmodium praefalciparum strain G01"
        },
        {
         "value": "e203",
-        "description": "Physcomitrium patens"
+        "description": "Verruconis gallopava strain CBS 43764"
        },
        {
         "value": "e204",
-        "description": "Mus musculus C57BL6J"
+        "description": "Pseudogymnoascus destructans 20631-21"
        },
        {
         "value": "e205",
-        "description": "Leishmania sp. Namibia MPRO/NA/1975/252/LV425"
+        "description": "Myotis lucifugus"
        },
        {
         "value": "e206",
-        "description": "Ixodes pacificus REF"
+        "description": "Cryptosporidium hominis isolate 30976"
        },
        {
         "value": "e207",
-        "description": "Aquifex aeolicus VF5"
+        "description": "Bradyrhizobium diazoefficiens USDA 110"
        },
        {
         "value": "e208",
-        "description": "Wyeomyia smithii HCP4"
+        "description": "Takifugu rubripes"
        },
        {
         "value": "e209",
-        "description": "Rhodnius prolixus CDC"
+        "description": "Cryptosporidium ubiquitum isolate 39726"
        },
        {
         "value": "e210",
-        "description": "Rhizophagus irregularis DAOM 181602=DAOM 197198"
+        "description": "Cryptosporidium andersoni isolate 30847"
        },
        {
         "value": "e211",
-        "description": "Plasmodium vivax PvW1"
+        "description": "Calditerrivibrio nitroreducens DSM 19672"
        },
        {
         "value": "e212",
-        "description": "Plasmodium adleri G01"
+        "description": "Synechocystis sp. PCC 6803 substr. Kazusa"
        },
        {
         "value": "e213",
-        "description": "Lucilia sericata MDLA"
+        "description": "Pyrodictium occultum"
        },
        {
         "value": "e214",
-        "description": "Toxoplasma gondii VAND"
+        "description": "Plasmodium vivax PAM"
        },
        {
         "value": "e215",
-        "description": "Plenodomus lingam CAN1"
+        "description": "Plasmodium vivax P01"
        },
        {
         "value": "e216",
-        "description": "Plasmodium vivax Sal-1"
+        "description": "Physcomitrium patens"
        },
        {
         "value": "e217",
-        "description": "Physeter macrocephalus"
+        "description": "Mus musculus C57BL6J"
        },
        {
         "value": "e218",
-        "description": "Paramecium tetraurelia"
+        "description": "Leishmania sp. Namibia MPRO/NA/1975/252/LV425"
        },
        {
         "value": "e219",
-        "description": "Lucilia cuprina Lc7/37"
+        "description": "Ixodes pacificus REF"
        },
        {
         "value": "e220",
-        "description": "Entamoeba nuttalli P19"
+        "description": "Aquifex aeolicus VF5"
        },
        {
         "value": "e221",
-        "description": "Entamoeba invadens IP1"
+        "description": "Wyeomyia smithii HCP4"
        },
        {
         "value": "e222",
-        "description": "Eimeria media PL19_A22"
+        "description": "Rhodnius prolixus CDC"
        },
        {
         "value": "e223",
-        "description": "Diutina rugosa CBS 613"
+        "description": "Rhizophagus irregularis DAOM 181602=DAOM 197198"
        },
        {
         "value": "e224",
-        "description": "Anopheles gambiae PEST"
+        "description": "Plasmodium vivax PvW1"
        },
        {
         "value": "e225",
-        "description": "Aedes aegypti LVP_AGWG"
+        "description": "Plasmodium adleri G01"
        },
        {
         "value": "e226",
-        "description": "Sarcocystis neurona SN3"
+        "description": "Lucilia sericata MDLA"
        },
        {
         "value": "e227",
-        "description": "Raffaelea lauricola RL4"
+        "description": "Toxoplasma gondii VAND"
        },
        {
         "value": "e228",
-        "description": "Pythium insidiosum Pi-s"
+        "description": "Sarcoptes scabiei X4-3"
        },
        {
         "value": "e229",
-        "description": "Pneumocystis canis CanA"
+        "description": "Plenodomus lingam CAN1"
        },
        {
         "value": "e230",
-        "description": "Pleurotus ostreatus PC9"
+        "description": "Plasmodium vivax Sal-1"
        },
        {
         "value": "e231",
-        "description": "Plasmodium berghei ANKA"
+        "description": "Physeter macrocephalus"
        },
        {
         "value": "e232",
-        "description": "Phlebotomus papatasi M1"
+        "description": "Paramecium tetraurelia"
        },
        {
         "value": "e233",
-        "description": "Penicillium expansum d1"
+        "description": "Lucilia cuprina Lc7/37"
        },
        {
         "value": "e234",
-        "description": "Neurospora crassa OR74A"
+        "description": "Entamoeba nuttalli P19"
        },
        {
         "value": "e235",
-        "description": "Leishmania donovani HU3"
+        "description": "Entamoeba invadens IP1"
        },
        {
         "value": "e236",
-        "description": "Haloferula sargassicola"
+        "description": "Eimeria media PL19_A22"
        },
        {
         "value": "e237",
-        "description": "Entamoeba dispar SAW760"
+        "description": "Diutina rugosa CBS 613"
        },
        {
         "value": "e238",
-        "description": "Candida albicans SC5314"
+        "description": "Anopheles gambiae PEST"
        },
        {
         "value": "e239",
-        "description": "Cryptosporidium sp. chipmunk genotype I strain 37763"
+        "description": "Aedes aegypti LVP_AGWG"
        },
        {
         "value": "e240",
-        "description": "Uncinocarpus reesii 1704"
+        "description": "Sarcocystis neurona SN3"
        },
        {
         "value": "e241",
-        "description": "Trichomonas vaginalis G3"
+        "description": "Raffaelea lauricola RL4"
        },
        {
         "value": "e242",
-        "description": "Stomoxys calcitrans USDA"
+        "description": "Pythium insidiosum Pi-s"
        },
        {
         "value": "e243",
-        "description": "Sabethes cyaneus ScyaPA1"
+        "description": "Pneumocystis canis CanA"
        },
        {
         "value": "e244",
-        "description": "Pneumocystis carinii B80"
+        "description": "Pleurotus ostreatus PC9"
        },
        {
         "value": "e245",
-        "description": "Pleurotus ostreatus PC15"
+        "description": "Plasmodium berghei ANKA"
        },
        {
         "value": "e246",
-        "description": "Plasmodium malariae UG01"
+        "description": "Phlebotomus papatasi M1"
        },
        {
         "value": "e247",
-        "description": "Nematocida parisii ERTm3"
+        "description": "Penicillium expansum d1"
        },
        {
         "value": "e248",
-        "description": "Nematocida major JUm2507"
+        "description": "Neurospora crassa OR74A"
        },
        {
         "value": "e249",
-        "description": "Coprinopsis cinerea #326"
+        "description": "Leishmania donovani HU3"
        },
        {
         "value": "e250",
-        "description": "Anopheles coluzzii MOPTI"
+        "description": "Haloferula sargassicola"
        },
        {
         "value": "e251",
-        "description": "Anncaliia algerae PRA109"
+        "description": "Entamoeba dispar SAW760"
        },
        {
         "value": "e252",
-        "description": "Thermofilum pendens Hrk 5"
+        "description": "Candida albicans SC5314"
        },
        {
         "value": "e253",
-        "description": "Podospora anserina S mat+"
+        "description": "Cryptosporidium sp. chipmunk genotype I strain 37763"
        },
        {
         "value": "none_fits",
@@ -1046,6 +1047,7 @@
     ]
    },
    "response": {
+    "model": "gpt-6-luna",
     "answers": [
      {
       "type": "choice",
@@ -1058,7 +1060,7 @@
        },
        {
         "value": "e1",
-        "probability": 0.99
+        "probability": 1.0
        },
        {
         "value": "e2",
@@ -2070,16 +2072,23 @@
        },
        {
         "value": "none_fits",
-        "probability": 0.01
+        "probability": 0.0
        }
       ],
-      "confidence": 0.99
+      "confidence": 1.0
      }
     ],
     "usage": {
-     "input_tokens": 4165,
-     "cached_tokens": 0,
-     "cache_write_tokens": 0
+     "input_tokens": 4183,
+     "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+     },
+     "output_tokens": 0,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "total_tokens": 4183
     }
    }
   }

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from tests._support.filter_reads import FilterReadsDouble
+from tests._support.filter_reads import FilterReadsDouble, past_the_range
 from tests._support.wdk_reads import serve_reads
 from veupathdb.devtools import WDKExchange
 from veupathdb.domain import SearchContext
@@ -49,6 +49,7 @@ from veupathdb_mcp.catalog.param_intent import ParamIntent
 from .conftest import serving
 from .test_a_filter_statement_binds_by_its_facet import (
     ngs_snps,
+    total_variants,
     variant_characteristics,
 )
 
@@ -90,15 +91,17 @@ async def test_a_range_past_the_facets_largest_value_is_refused() -> None:
         {"total_variants": "ontology_term_summary_total_variants"}
     )
 
+    span = total_variants()
+    past = past_the_range(span)
+
     with pytest.raises(EmptyRangeError) as caught:
         await _variant_stats(
-            [{"field": "total_variants", "value": {"min": 4824}}], reads
+            [{"field": "total_variants", "value": {"min": past}}], reads
         )
 
     assert caught.value.detail == (
-        "total_variants (Total variants) on gene_variant_stats spans 1 to 4,823 "
-        'variants over 5,643 records; {"min": 4824} selects none of it. '
-        "State a range inside it."
+        f"total_variants (Total variants) on gene_variant_stats spans {span.text()}; "
+        f'{{"min": {past}}} selects none of it. State a range inside it.'
     )
 
 
@@ -211,7 +214,7 @@ async def test_the_wdk_reads_cache_one_range_and_read_the_native_count(
     assert first is not None
     assert (first.min, first.max, first.records) == ("2001-11-22", "2014-08-30", 200)
     client.get_ontology_term_summary.assert_awaited_once()
-    assert count == 538
+    assert count == 546
     client.get_filter_summary_counts.assert_awaited_once_with(
         "transcript",
         "GenesByNgsSnps",
@@ -267,7 +270,8 @@ async def test_a_range_is_read_under_its_sibling_clauses() -> None:
     [(_, term, _, others)] = reads.ranges_read
     assert term == "total_variants"
     assert [(c.field, c.value) for c in others] == [("most_severe_impact", ["HIGH"])]
-    assert "spans 2 to 4,823 variants over 3,207 records" in caught.value.detail
+    under = total_variants("ontology_term_summary_total_variants_under_high_impact")
+    assert f"spans {under.text()};" in caught.value.detail
 
 
 async def _options_read(
@@ -322,7 +326,7 @@ async def test_a_queried_options_read_carries_the_ranges_it_names(
     assert [f.term for f in read.filter_fields[:3]] == terms
     ranged = {f.term: f.range for f in read.filter_fields if f.range is not None}
     assert list(ranged) == ["total_variants"]
-    assert ranged["total_variants"].text() == "1 to 4,823 variants over 5,643 records"
+    assert ranged["total_variants"] == total_variants()
     assert reads.ranges_read[0][2:] == (
         {"organism_select_none": '["Plasmodium falciparum 3D7"]'},
         (),

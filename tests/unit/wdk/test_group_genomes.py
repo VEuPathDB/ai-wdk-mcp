@@ -22,18 +22,18 @@ def test_the_table_is_taxon_counts() -> None:
 
 
 def test_a_single_copy_group_holds_one_protein_in_each_genome() -> None:
-    proteins = _recorded()["OG8_0031041"]
-    assert (len(proteins), set(proteins.values())) == (139, {1})
+    proteins = _recorded()["OG9r1_0035286"]
+    assert (len(proteins), set(proteins.values())) == (142, {1})
 
 
 def test_a_large_group_counts_its_proteins_per_genome() -> None:
-    proteins = _recorded()["OG8_0003303"]
+    proteins = _recorded()["OG9r1_0005954"]
     several = [genome for genome, count in proteins.items() if count > 1]
-    assert (len(proteins), sum(proteins.values()), len(several)) == (736, 1068, 180)
+    assert (len(proteins), sum(proteins.values()), len(several)) == (767, 1103, 185)
 
 
 def test_a_genome_is_named_by_its_abbreviation() -> None:
-    proteins = _recorded()["OG8_0003303"]
+    proteins = _recorded()["OG9r1_0005954"]
     assert (proteins["anig"], proteins["nbom"]) == (1, 1)
 
 

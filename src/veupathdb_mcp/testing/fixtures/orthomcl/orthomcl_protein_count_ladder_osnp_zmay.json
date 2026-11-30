@@ -1,0 +1,55 @@
+{
+ "site": "orthomcl",
+ "build": "8.2",
+ "search": "GroupsByPhyleticPattern",
+ "reports": [
+  {
+   "expression": "zmay>=128",
+   "total": 5
+  },
+  {
+   "expression": "zmay>=256",
+   "total": 1
+  },
+  {
+   "expression": "zmay>=512",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=384",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=320",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=288",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=272",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=264",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=260",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=258",
+   "total": 0
+  },
+  {
+   "expression": "zmay>=257",
+   "total": 0
+  },
+  {
+   "expression": "zmay=0 AND osnp>=1 OR zmay=1 AND osnp>=2 OR zmay=2 AND osnp>=3 OR zmay=3 AND osnp>=4 OR zmay=4 AND osnp>=5 OR zmay=5 AND osnp>=6 OR zmay=6 AND osnp>=7 OR zmay=7 AND osnp>=8 OR zmay=8 AND osnp>=9 OR zmay=9 AND osnp>=10 OR zmay=10 AND osnp>=11 OR zmay=11 AND osnp>=12 OR zmay=12 AND osnp>=13 OR zmay=13 AND osnp>=14 OR zmay=14 AND osnp>=15 OR zmay=15 AND osnp>=16 OR zmay=16 AND osnp>=17 OR zmay=17 AND osnp>=18 OR zmay=18 AND osnp>=19 OR zmay=19 AND osnp>=20 OR zmay=20 AND osnp>=21 OR zmay=21 AND osnp>=22 OR zmay=22 AND osnp>=23 OR zmay=23 AND osnp>=24 OR zmay=24 AND osnp>=25 OR zmay=25 AND osnp>=26 OR zmay=26 AND osnp>=27 OR zmay=27 AND osnp>=28 OR zmay=28 AND osnp>=29 OR zmay=29 AND osnp>=30 OR zmay=30 AND osnp>=31 OR zmay=31 AND osnp>=32 OR zmay=32 AND osnp>=33 OR zmay=33 AND osnp>=34 OR zmay=34 AND osnp>=35 OR zmay=35 AND osnp>=36 OR zmay=36 AND osnp>=37 OR zmay=37 AND osnp>=38 OR zmay=38 AND osnp>=39 OR zmay=39 AND osnp>=40 OR zmay=40 AND osnp>=41 OR zmay=41 AND osnp>=42 OR zmay=42 AND osnp>=43 OR zmay=43 AND osnp>=44 OR zmay=44 AND osnp>=45 OR zmay=45 AND osnp>=46 OR zmay=46 AND osnp>=47 OR zmay=47 AND osnp>=48 OR zmay=48 AND osnp>=49 OR zmay=49 AND osnp>=50 OR zmay=50 AND osnp>=51 OR zmay=51 AND osnp>=52 OR zmay=52 AND osnp>=53 OR zmay=53 AND osnp>=54 OR zmay=54 AND osnp>=55 OR zmay=55 AND osnp>=56 OR zmay=56 AND osnp>=57 OR zmay=57 AND osnp>=58 OR zmay=58 AND osnp>=59 OR zmay=59 AND osnp>=60 OR zmay=60 AND osnp>=61 OR zmay=61 AND osnp>=62 OR zmay=62 AND osnp>=63 OR zmay=63 AND osnp>=64 OR zmay=64 AND osnp>=65 OR zmay=65 AND osnp>=66 OR zmay=66 AND osnp>=67 OR zmay=67 AND osnp>=68 OR zmay=68 AND osnp>=69 OR zmay=69 AND osnp>=70 OR zmay=70 AND osnp>=71 OR zmay=71 AND osnp>=72 OR zmay=72 AND osnp>=73 OR zmay=73 AND osnp>=74 OR zmay=74 AND osnp>=75 OR zmay=75 AND osnp>=76 OR zmay=76 AND osnp>=77 OR zmay=77 AND osnp>=78 OR zmay=78 AND osnp>=79 OR zmay=79 AND osnp>=80 OR zmay=80 AND osnp>=81 OR zmay=81 AND osnp>=82 OR zmay=82 AND osnp>=83 OR zmay=83 AND osnp>=84 OR zmay=84 AND osnp>=85 OR zmay=85 AND osnp>=86 OR zmay=86 AND osnp>=87 OR zmay=87 AND osnp>=88 OR zmay=88 AND osnp>=89 OR zmay=89 AND osnp>=90 OR zmay=90 AND osnp>=91 OR zmay=91 AND osnp>=92 OR zmay=92 AND osnp>=93 OR zmay=93 AND osnp>=94 OR zmay=94 AND osnp>=95 OR zmay=95 AND osnp>=96 OR zmay=96 AND osnp>=97 OR zmay=97 AND osnp>=98 OR zmay=98 AND osnp>=99 OR zmay=99 AND osnp>=100 OR zmay=100 AND osnp>=101 OR zmay=101 AND osnp>=102 OR zmay=102 AND osnp>=103 OR zmay=103 AND osnp>=104 OR zmay=104 AND osnp>=105 OR zmay=105 AND osnp>=106 OR zmay=106 AND osnp>=107 OR zmay=107 AND osnp>=108 OR zmay=108 AND osnp>=109 OR zmay=109 AND osnp>=110 OR zmay=110 AND osnp>=111 OR zmay=111 AND osnp>=112 OR zmay=112 AND osnp>=113 OR zmay=113 AND osnp>=114 OR zmay=114 AND osnp>=115 OR zmay=115 AND osnp>=116 OR zmay=116 AND osnp>=117 OR zmay=117 AND osnp>=118 OR zmay=118 AND osnp>=119 OR zmay=119 AND osnp>=120 OR zmay=120 AND osnp>=121 OR zmay=121 AND osnp>=122 OR zmay=122 AND osnp>=123 OR zmay=123 AND osnp>=124 OR zmay=124 AND osnp>=125 OR zmay=125 AND osnp>=126 OR zmay=126 AND osnp>=127 OR zmay=127 AND osnp>=128 OR zmay=128 AND osnp>=129 OR zmay=129 AND osnp>=130 OR zmay=130 AND osnp>=131 OR zmay=131 AND osnp>=132 OR zmay=132 AND osnp>=133 OR zmay=133 AND osnp>=134 OR zmay=134 AND osnp>=135 OR zmay=135 AND osnp>=136 OR zmay=136 AND osnp>=137 OR zmay=137 AND osnp>=138 OR zmay=138 AND osnp>=139 OR zmay=139 AND osnp>=140 OR zmay=140 AND osnp>=141 OR zmay=141 AND osnp>=142 OR zmay=142 AND osnp>=143 OR zmay=143 AND osnp>=144 OR zmay=144 AND osnp>=145 OR zmay=145 AND osnp>=146 OR zmay=146 AND osnp>=147 OR zmay=147 AND osnp>=148 OR zmay=148 AND osnp>=149 OR zmay=149 AND osnp>=150 OR zmay=150 AND osnp>=151 OR zmay=151 AND osnp>=152 OR zmay=152 AND osnp>=153 OR zmay=153 AND osnp>=154 OR zmay=154 AND osnp>=155 OR zmay=155 AND osnp>=156 OR zmay=156 AND osnp>=157 OR zmay=157 AND osnp>=158 OR zmay=158 AND osnp>=159 OR zmay=159 AND osnp>=160 OR zmay=160 AND osnp>=161 OR zmay=161 AND osnp>=162 OR zmay=162 AND osnp>=163 OR zmay=163 AND osnp>=164 OR zmay=164 AND osnp>=165 OR zmay=165 AND osnp>=166 OR zmay=166 AND osnp>=167 OR zmay=167 AND osnp>=168 OR zmay=168 AND osnp>=169 OR zmay=169 AND osnp>=170 OR zmay=170 AND osnp>=171 OR zmay=171 AND osnp>=172 OR zmay=172 AND osnp>=173 OR zmay=173 AND osnp>=174 OR zmay=174 AND osnp>=175 OR zmay=175 AND osnp>=176 OR zmay=176 AND osnp>=177 OR zmay=177 AND osnp>=178 OR zmay=178 AND osnp>=179 OR zmay=179 AND osnp>=180 OR zmay=180 AND osnp>=181 OR zmay=181 AND osnp>=182 OR zmay=182 AND osnp>=183 OR zmay=183 AND osnp>=184 OR zmay=184 AND osnp>=185 OR zmay=185 AND osnp>=186 OR zmay=186 AND osnp>=187 OR zmay=187 AND osnp>=188 OR zmay=188 AND osnp>=189 OR zmay=189 AND osnp>=190 OR zmay=190 AND osnp>=191 OR zmay=191 AND osnp>=192 OR zmay=192 AND osnp>=193 OR zmay=193 AND osnp>=194 OR zmay=194 AND osnp>=195 OR zmay=195 AND osnp>=196 OR zmay=196 AND osnp>=197 OR zmay=197 AND osnp>=198 OR zmay=198 AND osnp>=199 OR zmay=199 AND osnp>=200 OR zmay=200 AND osnp>=201 OR zmay=201 AND osnp>=202 OR zmay=202 AND osnp>=203 OR zmay=203 AND osnp>=204 OR zmay=204 AND osnp>=205 OR zmay=205 AND osnp>=206 OR zmay=206 AND osnp>=207 OR zmay=207 AND osnp>=208 OR zmay=208 AND osnp>=209 OR zmay=209 AND osnp>=210 OR zmay=210 AND osnp>=211 OR zmay=211 AND osnp>=212 OR zmay=212 AND osnp>=213 OR zmay=213 AND osnp>=214 OR zmay=214 AND osnp>=215 OR zmay=215 AND osnp>=216 OR zmay=216 AND osnp>=217 OR zmay=217 AND osnp>=218 OR zmay=218 AND osnp>=219 OR zmay=219 AND osnp>=220 OR zmay=220 AND osnp>=221 OR zmay=221 AND osnp>=222 OR zmay=222 AND osnp>=223 OR zmay=223 AND osnp>=224 OR zmay=224 AND osnp>=225 OR zmay=225 AND osnp>=226 OR zmay=226 AND osnp>=227 OR zmay=227 AND osnp>=228 OR zmay=228 AND osnp>=229 OR zmay=229 AND osnp>=230 OR zmay=230 AND osnp>=231 OR zmay=231 AND osnp>=232 OR zmay=232 AND osnp>=233 OR zmay=233 AND osnp>=234 OR zmay=234 AND osnp>=235 OR zmay=235 AND osnp>=236 OR zmay=236 AND osnp>=237 OR zmay=237 AND osnp>=238 OR zmay=238 AND osnp>=239 OR zmay=239 AND osnp>=240 OR zmay=240 AND osnp>=241 OR zmay=241 AND osnp>=242 OR zmay=242 AND osnp>=243 OR zmay=243 AND osnp>=244 OR zmay=244 AND osnp>=245 OR zmay=245 AND osnp>=246 OR zmay=246 AND osnp>=247 OR zmay=247 AND osnp>=248 OR zmay=248 AND osnp>=249 OR zmay=249 AND osnp>=250 OR zmay=250 AND osnp>=251 OR zmay=251 AND osnp>=252 OR zmay=252 AND osnp>=253 OR zmay=253 AND osnp>=254 OR zmay=254 AND osnp>=255 OR zmay=255 AND osnp>=256 OR zmay=256 AND osnp>=257",
+   "total": 6926
+  }
+ ]
+}

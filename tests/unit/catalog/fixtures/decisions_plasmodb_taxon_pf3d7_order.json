@@ -8,7 +8,8 @@
   "request_builder": "veupathdb_mcp.catalog.vocab_resolve.resolve_request",
   "mcp": "b14b810",
   "client": "veupathdb-py 0.9.0b10",
-  "recorded_for": "the offline vocabulary A/B, labelled set row r254; replayed to order a refusal's candidates"
+  "recorded_for": "the offline vocabulary A/B, labelled set row r254; replayed to order a refusal's candidates",
+  "recorded_again": "2026-11-30, OrthoMCL release 9 and the build 72 vocabularies"
  },
  "exchanges": [
   {
@@ -335,50 +336,58 @@
        },
        {
         "value": "e78",
-        "description": "Plasmodium knowlesi strain A1H1"
+        "description": "Plasmodium ovale curtisi Poc221"
        },
        {
         "value": "e79",
-        "description": "Plasmodium chabaudi chabaudi CB"
+        "description": "Plasmodium knowlesi strain A1H1"
        },
        {
         "value": "e80",
-        "description": "Plasmodium vinckei petteri CR 2020"
+        "description": "Plasmodium chabaudi chabaudi CB"
        },
        {
         "value": "e81",
-        "description": "Plasmodium ovale wallikeri PowCR01"
+        "description": "Plasmodium ovale wallikeri Pow222"
        },
        {
         "value": "e82",
-        "description": "Plasmodium vinckei petteri strain CR"
+        "description": "Plasmodium vinckei petteri CR 2020"
        },
        {
         "value": "e83",
-        "description": "Plasmodium brasilianum strain Bolivian I"
+        "description": "Plasmodium ovale wallikeri PowCR01"
        },
        {
         "value": "e84",
-        "description": "Plasmodium vinckei vinckei strain vinckei"
+        "description": "Plasmodium vinckei petteri strain CR"
        },
        {
         "value": "e85",
-        "description": "Plasmodium knowlesi strain Malayan Strain Pk1 A"
+        "description": "Plasmodium brasilianum strain Bolivian I"
        },
        {
         "value": "e86",
-        "description": "Hepatocystis sp. ex Piliocolobus tephrosceles 2019"
+        "description": "Plasmodium vinckei vinckei strain vinckei"
        },
        {
         "value": "e87",
-        "description": "Hepatocystis"
+        "description": "Plasmodium knowlesi strain Malayan Strain Pk1 A"
        },
        {
         "value": "e88",
-        "description": "Haemoproteus tartakovskyi strain SISKIN1"
+        "description": "Hepatocystis sp. ex Piliocolobus tephrosceles 2019"
        },
        {
         "value": "e89",
+        "description": "Hepatocystis"
+       },
+       {
+        "value": "e90",
+        "description": "Haemoproteus tartakovskyi strain SISKIN1"
+       },
+       {
+        "value": "e91",
         "description": "Haemoproteidae"
        },
        {
@@ -390,6 +399,7 @@
     ]
    },
    "response": {
+    "model": "gpt-6-luna",
     "answers": [
      {
       "type": "choice",
@@ -757,6 +767,14 @@
         "probability": 0.0
        },
        {
+        "value": "e90",
+        "probability": 0.0
+       },
+       {
+        "value": "e91",
+        "probability": 0.0
+       },
+       {
         "value": "none_fits",
         "probability": 0.0
        }
@@ -765,9 +783,16 @@
      }
     ],
     "usage": {
-     "input_tokens": 1563,
-     "cached_tokens": 0,
-     "cache_write_tokens": 0
+     "input_tokens": 1596,
+     "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+     },
+     "output_tokens": 0,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "total_tokens": 1596
     }
    }
   }

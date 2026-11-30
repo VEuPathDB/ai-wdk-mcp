@@ -30,6 +30,7 @@ from .test_a_read_names_every_miss import (
     _picking_the_last_offered,
     _reads,
     _rows,
+    past_the_total_variants,
 )
 
 _INTERPRO = (
@@ -52,13 +53,15 @@ _ONE_SHAPE_TWO_ENTRIES: dict[str, JsonValue] = {
     "snp_class": "non-synonymous",
 }
 
-_A_MISS_THEN_AN_ENTRY: dict[str, JsonValue] = {
-    "organism_select_none": _PF,
-    "gene_variant_stats": [{"field": "total_variants", "value": {"min": 4824}}],
-    "organism": _PF,
-    "domain_database": "InterPro",
-    "domain_typeahead": ["serine/threonine protein kinase"],
-}
+
+def _a_miss_then_an_entry() -> dict[str, JsonValue]:
+    return {
+        "organism_select_none": _PF,
+        "gene_variant_stats": past_the_total_variants(),
+        "organism": _PF,
+        "domain_database": "InterPro",
+        "domain_typeahead": ["serine/threonine protein kinase"],
+    }
 
 
 @pytest.mark.skipif(_RECORDED, reason=NEEDS_QA_RECORDING)
@@ -93,7 +96,7 @@ def _both() -> list[WDKParameter]:
 async def test_an_early_miss_and_a_later_entry_are_one_refusal() -> None:
     with pytest.raises(ValidationError) as refused:
         await read_under_parents(
-            serving(*_both()), _A_MISS_THEN_AN_ENTRY, _reads(), about=None
+            serving(*_both()), _a_miss_then_an_entry(), _reads(), about=None
         )
 
     assert not isinstance(refused.value, VocabularyEntryError)
@@ -111,7 +114,7 @@ async def test_the_walk_names_an_early_miss_and_a_later_entry_at_once() -> None:
             filter_reads=_reads(),
             intent=ParamIntent(),
             search=SearchContext("plasmodb", "transcript", "GenesByInterproDomain"),
-            stated=_A_MISS_THEN_AN_ENTRY,
+            stated=_a_miss_then_an_entry(),
             about=None,
         )
 
@@ -124,7 +127,7 @@ async def test_the_walk_names_an_early_miss_and_a_later_entry_at_once() -> None:
 @pytest.mark.skipif(_RECORDED, reason=NEEDS_QA_RECORDING)
 async def test_a_refused_parent_skips_only_its_own_subtree() -> None:
     stated: dict[str, JsonValue] = {
-        **_A_MISS_THEN_AN_ENTRY,
+        **_a_miss_then_an_entry(),
         "domain_database": "no such database",
     }
 

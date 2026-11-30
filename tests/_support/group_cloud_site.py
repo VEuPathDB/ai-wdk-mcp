@@ -15,10 +15,13 @@ from veupathdb.wdk import WDKAnswer, WDKSearchConfig, ortho_taxonomy_of
 
 from veupathdb_mcp.catalog import group_counts
 from veupathdb_mcp.catalog.group_counts import COUNT_ONLY
+from veupathdb_mcp.catalog.phyletic_compare import summed
 from veupathdb_mcp.testing import ORTHOMCL_GROUP_CLOUDS
 from veupathdb_mcp.wdk import group_clouds
 
 CLOUD_PATH = "/record-types/sequence/searches/ByTaxonomy/reports/group_link-wordCloud"
+
+PLAS_HALVES = ("r05_plas_half1", "r05_plas_half2")
 
 type Codes = frozenset[str]
 
@@ -59,6 +62,10 @@ class _Tags(BaseModel):
 def cloud_counts(name: str) -> Counter[str]:
     tags = _Tags.model_validate(recorded(name)).tags
     return Counter({tag.word: tag.count for tag in tags})
+
+
+def plas_cloud() -> Counter[str]:
+    return summed([cloud_counts(f"{half}_groupcloud") for half in PLAS_HALVES])
 
 
 def total_of(name: str) -> int:

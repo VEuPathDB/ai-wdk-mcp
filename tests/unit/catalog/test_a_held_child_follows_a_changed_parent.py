@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic import JsonValue
-from tests._support.filter_reads import FilterReadsDouble
+from tests._support.filter_reads import FilterReadsDouble, past_the_range
 from veupathdb.domain.parameters import (
     FilterValue,
     HeldValue,
@@ -21,29 +21,37 @@ from veupathdb_mcp.catalog.facet_ranges import EmptyRangeError
 from .conftest import serving
 from .test_a_filter_statement_binds_by_its_facet import (
     ngs_snps,
+    total_variants,
     variant_characteristics,
 )
 
 _PF = "Plasmodium falciparum 3D7"
 _PCHA = "Plasmodium chabaudi chabaudi"
 _PREI = "Plasmodium reichenowi CDC"
-_PAST_THE_RANGE = FilterValue.model_validate(
-    {
-        "filters": [
-            {
-                "field": "total_variants",
-                "type": "number",
-                "isRange": True,
-                "includeUnknown": False,
-                "value": {"min": 4824},
-            }
-        ]
+
+
+def _past_the_range() -> FilterValue:
+    return FilterValue.model_validate(
+        {
+            "filters": [
+                {
+                    "field": "total_variants",
+                    "type": "number",
+                    "isRange": True,
+                    "includeUnknown": False,
+                    "value": {"min": past_the_range(total_variants())},
+                }
+            ]
+        }
+    )
+
+
+def _held() -> dict[str, ParamValue]:
+    return {
+        "organism_select_none": MultiPickValue(values=[_PF]),
+        "gene_variant_stats": _past_the_range(),
     }
-)
-_HELD: dict[str, ParamValue] = {
-    "organism_select_none": MultiPickValue(values=[_PF]),
-    "gene_variant_stats": _PAST_THE_RANGE,
-}
+
 
 pytestmark = pytest.mark.skipif(
     needs_qa_recording("wdk/search_genes_by_ngs_snps.json"), reason=NEEDS_QA_RECORDING
@@ -59,7 +67,7 @@ async def _read(stated: dict[str, JsonValue]) -> dict[str, ParamValue]:
                 {"total_variants": "ontology_term_summary_total_variants"}
             ),
             about=None,
-            bound=_HELD,
+            bound=_held(),
         )
     )
 
@@ -68,43 +76,42 @@ async def test_a_child_given_back_under_its_held_parent_is_the_held_value() -> N
     read = await _read(
         {
             "organism_select_none": [_PF],
-            "gene_variant_stats": shown_stated(_PAST_THE_RANGE),
+            "gene_variant_stats": shown_stated(_past_the_range()),
         }
     )
 
-    assert read == _HELD
+    assert read == _held()
 
 
-_MOVED = (
-    'organism_select_none moved from ["Plasmodium falciparum 3D7"] to '
-    '["Plasmodium chabaudi chabaudi"], so gene_variant_stats, which held '
-    '[{"field": "total_variants", "value": {"min": 4824.0}}], was read again '
-    "under it and refused: "
-)
+def _moved() -> str:
+    past = float(past_the_range(total_variants()))
+    return (
+        'organism_select_none moved from ["Plasmodium falciparum 3D7"] to '
+        '["Plasmodium chabaudi chabaudi"], so gene_variant_stats, which held '
+        f'[{{"field": "total_variants", "value": {{"min": {past}}}}}], was read '
+        "again under it and refused: "
+    )
+
+
 _ASK = (
     " State gene_variant_stats again under the new organism_select_none, or leave "
     "it out if a reader can keep it."
 )
 
 
-@pytest.mark.parametrize(
-    "stated",
-    [
-        {
-            "organism_select_none": [_PCHA],
-            "gene_variant_stats": shown_stated(_PAST_THE_RANGE),
-        },
-        {"organism_select_none": [_PCHA]},
-    ],
-)
+@pytest.mark.parametrize("restated", [True, False])
 async def test_a_child_under_a_new_parent_is_read_again_and_refused_in_words(
-    stated: dict[str, JsonValue],
+    restated: bool,
 ) -> None:
+    stated: dict[str, JsonValue] = {"organism_select_none": [_PCHA]}
+    if restated:
+        stated["gene_variant_stats"] = shown_stated(_past_the_range())
+
     with pytest.raises(MovedParentError) as refused:
         await _read(stated)
 
     assert refused.value.child == "gene_variant_stats"
-    assert refused.value.detail.startswith(_MOVED)
+    assert refused.value.detail.startswith(_moved())
     assert "selects none of it" in refused.value.detail
     assert refused.value.detail.endswith(_ASK)
 
@@ -155,14 +162,14 @@ async def test_a_context_read_notes_a_stale_child_and_binds_nothing_for_it() -> 
         {"organism_select_none": [_PCHA]},
         FilterReadsDouble({"total_variants": "ontology_term_summary_total_variants"}),
         about=None,
-        bound=_HELD,
+        bound=_held(),
         stale=noted,
     )
 
     assert read == {"organism_select_none": MultiPickValue(values=[_PCHA])}
     [stale] = noted
     assert stale.child == "gene_variant_stats"
-    assert stale.detail.startswith(_MOVED)
+    assert stale.detail.startswith(_moved())
     assert stale.detail.endswith(_ASK)
 
 
@@ -234,7 +241,7 @@ async def test_a_context_read_refuses_a_child_it_states_anew() -> None:
                 {"total_variants": "ontology_term_summary_total_variants"}
             ),
             about=None,
-            bound=_HELD,
+            bound=_held(),
             stale=[],
         )
 

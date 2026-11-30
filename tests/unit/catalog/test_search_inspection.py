@@ -243,7 +243,7 @@ class TestReadParameterOptions:
 
         assert whole.kind == "parameter_info"
         assert narrowed.kind == "parameter_info"
-        assert len(whole.vocab_leaves) == 90
+        assert len(whole.vocab_leaves) == 92
         assert len(narrowed.vocab_leaves) == 25
         values = [option.value for option in narrowed.vocab_leaves]
         assert "Plasmodium falciparum 3D7" in values
@@ -278,7 +278,7 @@ class TestReadParameterOptions:
 
         assert whole.kind == "parameter_info"
         assert hinted.kind == "parameter_info"
-        assert len(hinted.vocab_leaves) == len(whole.vocab_leaves) == 90
+        assert len(hinted.vocab_leaves) == len(whole.vocab_leaves) == 92
         unbiased_tree = whole.allowed_values_tree
         hinted_tree = hinted.allowed_values_tree
         assert unbiased_tree is not None
@@ -322,7 +322,7 @@ class TestReadParameterOptions:
 
         assert whole.kind == "parameter_info"
         assert whole.allowed_values is not None
-        assert len(whole.allowed_values) == 48
+        assert len(whole.allowed_values) == 50
         assert result.kind == "parameter_info"
         assert result.allowed_values is None
         assert result.vocab_leaves == []

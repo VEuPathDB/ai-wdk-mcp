@@ -14,7 +14,7 @@ from veupathdb_mcp.catalog import MovedParentError, read_under_parents
 from veupathdb_mcp.catalog.param_dag import ParamFetcher
 
 from .test_a_filter_statement_binds_by_its_facet import variant_characteristics
-from .test_a_held_child_follows_a_changed_parent import _HELD, _PCHA
+from .test_a_held_child_follows_a_changed_parent import _PCHA, _held
 
 pytestmark = pytest.mark.skipif(
     needs_qa_recording("wdk/search_genes_by_ngs_snps.json"), reason=NEEDS_QA_RECORDING
@@ -48,7 +48,7 @@ async def _read(
     stale: list[MovedParentError] | None,
 ) -> object:
     return await read_under_parents(
-        fetch_at, stated, _reads(), about=None, bound=_HELD, stale=stale
+        fetch_at, stated, _reads(), about=None, bound=_held(), stale=stale
     )
 
 

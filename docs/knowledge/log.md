@@ -1,5 +1,16 @@
 # Knowledge log
 
+## 2026-11-30 - 0.9.0b31: the OrthoMCL recordings are release 9
+
+- veupathdb-py 0.9.0b25 records the OrthoMCL release 9 taxonomy (888 genomes; `osat` and
+  `atha` are now `osnp` and `athc`).
+- The count recordings and the group clouds are recorded again on release 9. The two
+  protein ladders compare `osnp` with `zmay`. The 63 Plasmodium genomes hold 10,111 groups,
+  past the cloud's cap of 10,000, so a genus comparison reads Plasmodium in the two halves
+  `_slices` makes (`r05_plas_half1`, `r05_plas_half2`, 5,703 and 9,228 groups);
+  `r04_plas_groupcloud` is the site's cap answer, and `r04_plas_abbrevcloud` is gone.
+- `veupathdb-mcp` is 0.9.0b31.
+
 ## 2026-11-30 - 0.9.0b30: an OrthoMCL release 9 group is a group
 
 - OrthoMCL release 9 names a core group with a revision (`OG9r1_0000001`) and a residual

@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastmcp.exceptions import ToolError
-from tests._support.filter_reads import FilterReadsDouble
+from tests._support.filter_reads import FilterReadsDouble, recorded_summary
 from veupathdb.testing import NEEDS_QA_RECORDING, needs_qa_recording
-from veupathdb.testing.wdk_fixtures import load_recorded
-from veupathdb.wdk import WDKOntologyTermSummary
 
 from veupathdb_mcp.catalog import (
     ResolveContext,
@@ -26,6 +25,7 @@ from veupathdb_mcp.tools import catalog_tools
 from .conftest import serving
 from .test_a_filter_statement_binds_by_its_facet import (
     ngs_snps,
+    total_variants,
     variant_characteristics,
 )
 
@@ -36,15 +36,12 @@ pytestmark = pytest.mark.skipif(
 )
 
 _ABOUT = ResolveContext(site_id="plasmodb")
+_UNDER_HIGH_IMPACT = "ontology_term_summary_total_variants_under_high_impact"
 
 
 @pytest.fixture
 def under_high_impact(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    summary = WDKOntologyTermSummary.model_validate(
-        load_recorded(
-            "ontology_term_summary_total_variants_under_high_impact"
-        ).json_body()
-    )
+    summary = recorded_summary(_UNDER_HIGH_IMPACT)
     client = MagicMock(get_ontology_term_summary=AsyncMock(return_value=summary))
     catalog = SearchCatalog(
         "plasmodb",
@@ -71,7 +68,9 @@ def under_high_impact(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 async def test_the_served_validation_refuses_a_range_empty_under_its_sibling(
     under_high_impact: MagicMock,
 ) -> None:
-    with pytest.raises(ToolError, match="spans 2 to 4,823 variants over 3,207"):
+    span = total_variants(_UNDER_HIGH_IMPACT).text()
+
+    with pytest.raises(ToolError, match=re.escape(f"spans {span};")):
         await catalog_tools.validate_search_parameters(
             "plasmodb",
             "GenesByVariantCharacteristics",

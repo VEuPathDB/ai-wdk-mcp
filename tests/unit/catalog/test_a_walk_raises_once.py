@@ -32,7 +32,7 @@ from .test_a_filter_statement_binds_by_its_facet import (
     ngs_snps,
     variant_characteristics,
 )
-from .test_a_held_child_follows_a_changed_parent import _HELD, _PCHA
+from .test_a_held_child_follows_a_changed_parent import _PCHA, _held
 from .test_a_read_gathers_every_pass import _interpro
 from .test_a_read_names_every_miss import _ABOUT, _PF, _rows
 from .test_a_value_is_read_under_its_parents import _VIVAX, _organism, _text
@@ -256,7 +256,7 @@ async def test_a_moved_parent_refusal_and_an_unnamed_entry_are_one_refusal() -> 
                 {"total_variants": "ontology_term_summary_total_variants"}
             ),
             about=None,
-            bound=_HELD,
+            bound=_held(),
         )
 
     rows = _rows(refused.value)
