@@ -1,5 +1,14 @@
 # Knowledge log
 
+## 2026-11-30 - 0.9.0b32: a control run's strategy is named by its steps
+
+- A control run or a separation names its internal strategy with the first 12 hex digits
+  of a SHA-256 of the step ids it writes, not a random id: WDK gives every run new steps,
+  so names stay unique, and a replayed run writes the name it was recorded with
+  (`decisions/a-control-test-files-every-id-it-was-given.md`).
+- veupathdb-py 0.9.0b26.
+- `veupathdb-mcp` is 0.9.0b32.
+
 ## 2026-11-30 - 0.9.0b31: the OrthoMCL recordings are release 9
 
 - veupathdb-py 0.9.0b25 records the OrthoMCL release 9 taxonomy (888 genomes; `osat` and

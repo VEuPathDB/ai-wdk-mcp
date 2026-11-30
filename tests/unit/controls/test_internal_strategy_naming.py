@@ -1,7 +1,7 @@
 """The name a control run writes into WDK is the name its cleanup matches."""
 
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from tests._support.control_run_wdk import (
@@ -10,8 +10,15 @@ from tests._support.control_run_wdk import (
     patch_control_run,
     wdk_time,
 )
-from veupathdb.wdk import WDKStrategySummary, tag_internal_wdk_strategy_name
+from veupathdb.wdk import (
+    StrategyAPI,
+    WDKIdentifier,
+    WDKStepTree,
+    WDKStrategySummary,
+    tag_internal_wdk_strategy_name,
+)
 
+from veupathdb_mcp.controls.account_writes import RunWrites
 from veupathdb_mcp.controls.control_helpers import (
     cleanup_internal_control_test_strategies,
 )
@@ -146,3 +153,38 @@ class TestOneConfigWritesAndMatches:
         await cleanup_internal_control_test_strategies(cleanup_api, [leftover], config)
 
         assert cleanup_api.deleted == [77]
+
+
+class _NamedStrategies:
+    def __init__(self) -> None:
+        self.names: list[str] = []
+
+    async def create_strategy(self, **kwargs: Any) -> WDKIdentifier:
+        self.names.append(kwargs["name"])
+        return WDKIdentifier(id=len(self.names))
+
+
+def _tree(*step_ids: int) -> WDKStepTree:
+    tree = WDKStepTree(step_id=step_ids[0])
+    for step_id in step_ids[1:]:
+        tree = WDKStepTree(step_id=step_id, primary_input=tree)
+    return tree
+
+
+class TestARunNamesItsStrategyByWhatItWrote:
+    async def _name(self, tree: WDKStepTree) -> str:
+        api = _NamedStrategies()
+        await RunWrites(cast("StrategyAPI", api)).strategy(tree, "control test")
+        return api.names[0]
+
+    async def test_runs_that_write_the_same_steps_write_the_same_name(self) -> None:
+        assert await self._name(_tree(101, 102)) == await self._name(_tree(101, 102))
+
+    async def test_runs_that_write_other_steps_write_other_names(self) -> None:
+        first, other = (
+            await self._name(_tree(101, 102)),
+            await self._name(_tree(101, 103)),
+        )
+
+        assert first != other
+        assert first.startswith("control test ")

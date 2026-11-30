@@ -42,8 +42,10 @@ known. A failed delete is logged and does not replace the error that ended the r
 offers no delete for a dataset, so the dataset stays; it is not listed on the site.
 
 A strategy that WDK made while its answer was lost is not known to the run that wrote it.
-Each run therefore names its internal strategy uniquely: the caller's strategy name plus a
-run id. Before it writes, each control run and each separation lists the caller's own
+Each run therefore names its internal strategy uniquely: the caller's strategy name plus
+the first 12 hex digits of a SHA-256 of the step ids it writes. WDK gives every run new
+step ids, so no two runs share a name, and a run replayed from its recording writes the
+name it was recorded with. Before it writes, each control run and each separation lists the caller's own
 strategies and deletes an internal one under its name only when it is older than
 `LEFTOVER_AGE` (two days, `controls/control_helpers.py:stale_leftover_ids`, the one rule
 every sweep uses). The age is read from `createdTime`, which WDK's strategy listing serves
