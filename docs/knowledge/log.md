@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-11-30 - 0.9.0b29: veupathdb-py 0.9.0b24, a search list is a definition
+
+- veupathdb-py 0.9.0b24 keeps a record type's search list for an hour under the login
+  that asked, as it keeps each search definition, and a site client keeps no boolean
+  search of its own.
+- `veupathdb-mcp` is 0.9.0b29.
+
 ## 2026-11-25 - 0.9.0b28: veupathdb-py 0.9.0b20, a definition is kept for an hour
 
 - veupathdb-py 0.9.0b20 keeps each search definition for an hour in one store per process
