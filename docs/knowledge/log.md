@@ -1,5 +1,14 @@
 # Knowledge log
 
+## 2026-11-30 - 0.9.0b33: a control run's strategy is named by its caller
+
+- A control run or a separation writes its internal strategy under the caller's strategy
+  name alone. A digest of the step ids it wrote differed between two runs that wrote the
+  same steps in another order, so a replay of concurrent runs wrote names its recording did
+  not hold. WDK checks no name of an unsaved strategy, and the sweep reads the name's prefix
+  and the strategy's age (`decisions/a-control-test-files-every-id-it-was-given.md`).
+- `veupathdb-mcp` is 0.9.0b33.
+
 ## 2026-11-30 - 0.9.0b32: a control run's strategy is named by its steps
 
 - A control run or a separation names its internal strategy with the first 12 hex digits

@@ -178,7 +178,7 @@ async def test_a_concurrent_runs_fresh_strategy_survives_the_sweep(
     assert 7002 in site.deleted
 
 
-async def test_each_run_names_its_strategy_uniquely(
+async def test_every_run_writes_the_name_it_was_given(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     site = _site(monkeypatch)
@@ -186,7 +186,4 @@ async def test_each_run_names_its_strategy_uniquely(
     await _run()
     await _run()
 
-    first, second = site.created_strategy_names
-    assert first != second
-    assert first.startswith("control test ")
-    assert second.startswith("control test ")
+    assert site.created_strategy_names == ["control test", "control test"]

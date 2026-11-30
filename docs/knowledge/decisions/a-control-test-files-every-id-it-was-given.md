@@ -42,10 +42,10 @@ known. A failed delete is logged and does not replace the error that ended the r
 offers no delete for a dataset, so the dataset stays; it is not listed on the site.
 
 A strategy that WDK made while its answer was lost is not known to the run that wrote it.
-Each run therefore names its internal strategy uniquely: the caller's strategy name plus
-the first 12 hex digits of a SHA-256 of the step ids it writes. WDK gives every run new
-step ids, so no two runs share a name, and a run replayed from its recording writes the
-name it was recorded with. Before it writes, each control run and each separation lists the caller's own
+Each run names its internal strategy with the caller's strategy name alone. WDK checks no
+name of an unsaved strategy (`StrategyService.createNewStrategy`), and a name that held the
+run's step ids would differ between two concurrent runs that wrote the same steps in another
+order. Before it writes, each control run and each separation lists the caller's own
 strategies and deletes an internal one under its name only when it is older than
 `LEFTOVER_AGE` (two days, `controls/control_helpers.py:stale_leftover_ids`, the one rule
 every sweep uses). The age is read from `createdTime`, which WDK's strategy listing serves
@@ -107,7 +107,7 @@ eight records per control is refused.
 run, a refused controls step, combine or strategy, and a run cancelled while its strategy
 is written each leave no step and no strategy; a second cancellation does not stop the
 cleanup; a strategy whose answer was lost is swept once it is stale; a concurrent run's
-fresh strategy and a strategy with no time survive a sweep; two runs write two names; a
+fresh strategy and a strategy with no time survive a sweep; two runs write the one name they were given; a
 refused cleanup is logged and the first error is raised.
 `tests/unit/controls/test_a_sweep_spares_a_running_strategy.py`: only a stale internal
 strategy of the prefix is a leftover, the public cleanup and the search runner keep the

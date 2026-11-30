@@ -173,10 +173,7 @@ async def test_every_call_is_charged_and_the_leftover_is_deleted(
 
     assert account.deleted[0] == 77
     assert account.datasets == [POSITIVES + NEGATIVES]
-    first, second = account.created_strategy_names
-    assert first != second
-    assert first.startswith(f"{NAME} ")
-    assert second.startswith(f"{NAME} ")
+    assert account.created_strategy_names == [NAME, NAME]
     assert (result.charged_requests, result.budget) == (CHARGED, 400)
 
 

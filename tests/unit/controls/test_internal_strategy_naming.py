@@ -120,8 +120,7 @@ class TestTheRunWritesTheNameItWasGiven:
             _config(), positive_controls=["PF3D7_0100100"]
         )
 
-        [written] = run_api.created_strategy_names
-        assert written.startswith(f"{DEFAULT_CONTROL_TEST_STRATEGY_NAME} ")
+        assert run_api.created_strategy_names == [DEFAULT_CONTROL_TEST_STRATEGY_NAME]
 
     async def test_a_caller_supplied_name_reaches_wdk(
         self, run_api: RunFakeAPI
@@ -131,8 +130,7 @@ class TestTheRunWritesTheNameItWasGiven:
             positive_controls=["PF3D7_0100100"],
         )
 
-        [written] = run_api.created_strategy_names
-        assert written.startswith("Strategist control test ")
+        assert run_api.created_strategy_names == ["Strategist control test"]
 
 
 class TestOneConfigWritesAndMatches:
@@ -171,20 +169,14 @@ def _tree(*step_ids: int) -> WDKStepTree:
     return tree
 
 
-class TestARunNamesItsStrategyByWhatItWrote:
+class TestTheNameHoldsNoStepId:
     async def _name(self, tree: WDKStepTree) -> str:
         api = _NamedStrategies()
         await RunWrites(cast("StrategyAPI", api)).strategy(tree, "control test")
         return api.names[0]
 
-    async def test_runs_that_write_the_same_steps_write_the_same_name(self) -> None:
-        assert await self._name(_tree(101, 102)) == await self._name(_tree(101, 102))
+    async def test_the_name_holds_no_step_id(self) -> None:
+        assert await self._name(_tree(101, 102)) == "control test"
 
-    async def test_runs_that_write_other_steps_write_other_names(self) -> None:
-        first, other = (
-            await self._name(_tree(101, 102)),
-            await self._name(_tree(101, 103)),
-        )
-
-        assert first != other
-        assert first.startswith("control test ")
+    async def test_runs_that_write_other_steps_write_the_same_name(self) -> None:
+        assert await self._name(_tree(101, 102)) == await self._name(_tree(201, 202))

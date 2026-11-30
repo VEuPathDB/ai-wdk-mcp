@@ -94,4 +94,4 @@ async def test_the_search_runner_sweeps_by_the_same_rule(
 
     assert api.deleted[0] == 2
     assert 1 not in api.deleted
-    assert api.created_strategy_names[0].startswith("control test ")
+    assert api.created_strategy_names == ["control test"]

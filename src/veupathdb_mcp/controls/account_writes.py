@@ -1,7 +1,6 @@
 """The steps and the strategy one control run writes, deleted when the run ends."""
 
 import asyncio
-import hashlib
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 
@@ -57,11 +56,10 @@ class RunWrites:
 
     async def strategy(self, tree: WDKStepTree, name: str) -> int:
         self._held = frozenset(node.step_id for node in walk_wdk_step_tree(tree))
-        written = ",".join(str(step_id) for step_id in sorted(self._held))
         task = asyncio.ensure_future(
             self._api.create_strategy(
                 step_tree=tree,
-                name=f"{name} {hashlib.sha256(written.encode()).hexdigest()[:12]}",
+                name=name,
                 description=None,
                 is_internal=True,
             )
