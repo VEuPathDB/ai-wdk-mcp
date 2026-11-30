@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-11-30 - 0.9.0b30: an OrthoMCL release 9 group is a group
+
+- OrthoMCL release 9 names a core group with a revision (`OG9r1_0000001`) and a residual
+  group as before (`OGR9r1_0518001`); `catalog.is_group_id` reads a core group with or
+  without the revision, so `group_clouds` and the audit's group checks read release 9.
+- `veupathdb-mcp` is 0.9.0b30.
+
 ## 2026-11-30 - 0.9.0b29: veupathdb-py 0.9.0b24, a search list is a definition
 
 - veupathdb-py 0.9.0b24 keeps a record type's search list for an hour under the login

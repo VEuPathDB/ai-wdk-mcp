@@ -464,7 +464,7 @@ async def create_gene_set_step(
     Args:
         site_id: VEuPathDB site, for example 'plasmodb'.
         gene_ids: The genes the step holds, for example ['PF3D7_1222600'], or the
-            OrthoMCL groups, for example ['OG8_0000011'].
+            OrthoMCL groups, for example ['OG9r1_0000001'].
         strategy_name: Name of the internal strategy that holds the step.
         record_type: 'transcript' for gene ids, 'group' for OrthoMCL group ids.
     """

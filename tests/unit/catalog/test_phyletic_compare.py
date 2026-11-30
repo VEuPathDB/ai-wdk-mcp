@@ -192,7 +192,11 @@ def test_genome_counts_match_the_genome_count() -> None:
     [
         ("OG8_0000011", True, False),
         ("OGR8r1_0000039", True, True),
-        ("OG8r1_0000039", False, False),
+        ("OG9r1_0000001", True, False),
+        ("OGR9r1_0518001", True, True),
+        ("OG_0000001", False, False),
+        ("OGR9_0000001", False, False),
+        ("OG9r_0000001", False, False),
         ("PF3D7_0100100", False, False),
         ("Too many words", False, False),
     ],

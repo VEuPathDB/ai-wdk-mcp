@@ -1,6 +1,6 @@
 import re
 
-GROUP_ID = re.compile(r"OG(?:\d+|(?P<residual>R\d+r\d+))_\d+")
+GROUP_ID = re.compile(r"OG(?:\d+(?:r\d+)?|(?P<residual>R\d+r\d+))_\d+")
 
 
 def is_group_id(word: str) -> bool:
