@@ -1,5 +1,14 @@
 # Knowledge log
 
+## 2026-12-01 - 0.9.0b34: veupathdb-py 0.9.0b29
+
+- veupathdb-py 0.9.0b29 adds `send_budget`, a budget for every request sent inside a block,
+  from its send. A call's own `budget_seconds`, as `read_group_proteins` and the plan and
+  column counts pass, and an enclosing block's budget both hold; the tighter one bounds the
+  send. A host that runs these reads in process under a block of its own bounds each of
+  their requests with it.
+- `veupathdb-mcp` is 0.9.0b34.
+
 ## 2026-11-30 - 0.9.0b33: a control run's strategy is named by its caller
 
 - A control run or a separation writes its internal strategy under the caller's strategy
