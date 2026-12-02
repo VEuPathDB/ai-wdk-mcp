@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-12-02 - 0.9.0b35: the embedder reports what each request was billed
+
+- `veupathdb_mcp.embeddings` exports `EmbeddingUsage`, `EmbeddingUsageReporter` and
+  `use_embedding_usage_reporter`. `OpenAIEmbedder` hands each request's billed tokens, read
+  from the response's `usage`, to the reporter a host installs, and to no one when none is
+  installed. The module is the same as the runtime's `assistant_core/embeddings/usage.py`.
+
 ## 2026-12-01 - 0.9.0b34: veupathdb-py 0.9.0b29
 
 - veupathdb-py 0.9.0b29 adds `send_budget`, a budget for every request sent inside a block,

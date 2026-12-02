@@ -569,6 +569,8 @@
     "EmbeddingIndexEntry",
     "EmbeddingSettings",
     "EmbeddingUnavailableError",
+    "EmbeddingUsage",
+    "EmbeddingUsageReporter",
     "EmbeddingVector",
     "ExperimentCardRow",
     "FakeEmbedder",
@@ -597,7 +599,8 @@
     "sync_index",
     "sync_study_index",
     "use_embedding_session_factory",
-    "use_embedding_settings_source"
+    "use_embedding_settings_source",
+    "use_embedding_usage_reporter"
   ],
   "veupathdb_mcp.gene_lookup": [
     "GeneIdFound",

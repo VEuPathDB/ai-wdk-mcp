@@ -46,6 +46,11 @@ from veupathdb_mcp.embeddings.tables import (
     EmbeddingVector,
     ExperimentCardRow,
 )
+from veupathdb_mcp.embeddings.usage import (
+    EmbeddingUsage,
+    EmbeddingUsageReporter,
+    use_embedding_usage_reporter,
+)
 
 __all__ = [
     "EMBEDDING_DIMENSIONS",
@@ -55,6 +60,8 @@ __all__ = [
     "EmbeddingIndexEntry",
     "EmbeddingSettings",
     "EmbeddingUnavailableError",
+    "EmbeddingUsage",
+    "EmbeddingUsageReporter",
     "EmbeddingVector",
     "ExperimentCardRow",
     "FakeEmbedder",
@@ -83,4 +90,5 @@ __all__ = [
     "sync_study_index",
     "use_embedding_session_factory",
     "use_embedding_settings_source",
+    "use_embedding_usage_reporter",
 ]
