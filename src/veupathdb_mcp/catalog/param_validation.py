@@ -310,13 +310,21 @@ def _canonical_census_pattern(
 
 async def _derived_phyletic_values(
     declarations: Sequence[WDKParameter],
-    values: Mapping[str, ParamValue],
+    stated: Mapping[str, ParamValue],
+    held: Mapping[str, ParamValue],
     about: ResolveContext | str,
 ) -> dict[str, ParamValue]:
-    derived = await phyletic_values_of(declarations, values, about)
-    if derived == {}:
-        raise PhyleticListError(PhyleticNoSelection())
-    return derived or {}
+    match await phyletic_values_of(declarations, {**held, **stated}, about):
+        case None:
+            return {}
+        case derived if derived:
+            return {
+                name: value
+                for name, value in derived.items()
+                if name in stated or held.get(name) != value
+            }
+        case _:
+            raise PhyleticListError(PhyleticNoSelection())
 
 
 async def _checked_phyletic_expression(
@@ -394,9 +402,10 @@ async def validate_parameters(
     """The stated values in the catalog's form, judged under the values the step
     already holds. Only a stated value is canonicalized or refused; a context
     value goes to WDK as it is, and ``held_validation`` is the verdict WDK
-    stored for the step. A stated species list states the profile_pattern the
-    two lists derive, and lists that select no species are refused. The result
-    holds the stated values and each site-set value neither map holds."""
+    stored for the step. A stated species list states each value of the binding
+    the two lists derive that the step does not already hold, and lists that
+    select no species are refused. The result holds the stated values and each
+    site-set value neither map holds."""
     resolved_record_type = await callbacks.resolve_record_type_for_search(
         ctx.record_type, ctx.search_name
     )
@@ -426,7 +435,8 @@ async def validate_parameters(
             **stated,
             **await _derived_phyletic_values(
                 response.search_data.parameters or [],
-                sent,
+                stated,
+                held,
                 ctx.site_id if about is None else about,
             ),
         }

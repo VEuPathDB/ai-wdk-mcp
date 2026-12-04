@@ -1,19 +1,21 @@
 from __future__ import annotations
 
-from typing import cast
-
 import pytest
-from pydantic import JsonValue
 from veupathdb import JSONObject
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue, StringValue
 from veupathdb.errors import ValidationError
-from veupathdb.wdk import WDKEnumParam, WDKParameter, WDKStringParam
+from veupathdb.wdk import WDKParameter, WDKStringParam
 
 from veupathdb_mcp.catalog import param_validation
 from veupathdb_mcp.catalog.param_validation import validate_parameters
 
-from .conftest import no_dependent_refresh, validation_callbacks, wdk_search_response
+from .conftest import (
+    hidden_map_param,
+    no_dependent_refresh,
+    validation_callbacks,
+    wdk_search_response,
+)
 
 _CTX = SearchContext(
     site_id="microsporidiadb",
@@ -25,20 +27,6 @@ _TERMS = [
     ["ecun", "Encephalitozoon cuniculi GB-M1", None],
 ]
 _INDENTS = [["eint", "1", None], ["ecun", "1", None]]
-
-
-def _map_param(name: str, entries: list[list[str | None]]) -> WDKParameter:
-    raw: JSONObject = {
-        "type": "multi-pick-vocabulary",
-        "name": name,
-        "display_name": name,
-        "display_type": "checkBox",
-        "is_visible": False,
-        "allow_empty_value": True,
-        "initial_display_value": "[]",
-        "vocabulary": cast("JsonValue", entries),
-    }
-    return cast("WDKParameter", WDKEnumParam.model_validate(raw))
 
 
 def _ortholog_pattern() -> list[WDKParameter]:
@@ -59,8 +47,8 @@ def _ortholog_pattern() -> list[WDKParameter]:
             )
             for name in ("included_species", "excluded_species")
         ),
-        _map_param("phyletic_term_map", _TERMS),
-        _map_param("phyletic_indent_map", _INDENTS),
+        hidden_map_param("phyletic_term_map", _TERMS),
+        hidden_map_param("phyletic_indent_map", _INDENTS),
     ]
 
 
@@ -79,8 +67,20 @@ def _signal_peptide() -> list[WDKParameter]:
     ]
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, parameters: list[WDKParameter]) -> None:
-    response = wdk_search_response(_CTX.search_name, parameters)
+def _serve(
+    monkeypatch: pytest.MonkeyPatch,
+    parameters: list[WDKParameter],
+    *,
+    errors: JSONObject | None = None,
+) -> list[dict[str, ParamValue]]:
+    response = wdk_search_response(
+        _CTX.search_name,
+        parameters,
+        level="SEMANTIC" if errors is None else "DISPLAYABLE",
+        is_valid=errors is None,
+        errors=errors,
+    )
+    sent: list[dict[str, ParamValue]] = []
 
     async def _details(
         ctx: SearchContext,
@@ -88,22 +88,25 @@ def _serve(monkeypatch: pytest.MonkeyPatch, parameters: list[WDKParameter]) -> N
         resolved_record_type: str,
         parameters: dict[str, ParamValue],
     ) -> param_validation.ResolvedSearch:
-        del ctx, resolved_record_type, parameters
+        del ctx, resolved_record_type
+        sent.append(dict(parameters))
         return param_validation.ResolvedSearch(response=response, values_were_read=True)
 
     monkeypatch.setattr(param_validation, "resolve_search_details", _details)
     monkeypatch.setattr(
         param_validation, "get_refreshed_dependent_params", no_dependent_refresh
     )
+    return sent
 
 
 @pytest.fixture
-def ortholog_pattern(monkeypatch: pytest.MonkeyPatch) -> None:
-    _serve(monkeypatch, _ortholog_pattern())
+def ortholog_pattern(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, ParamValue]]:
+    return _serve(monkeypatch, _ortholog_pattern())
 
 
-async def test_stated_lists_send_their_pattern(ortholog_pattern: None) -> None:
-    del ortholog_pattern
+async def test_stated_lists_send_their_pattern(
+    ortholog_pattern: list[dict[str, ParamValue]],
+) -> None:
     validated = await validate_parameters(
         _CTX,
         stated={
@@ -115,12 +118,14 @@ async def test_stated_lists_send_their_pattern(ortholog_pattern: None) -> None:
     )
 
     assert validated.params["profile_pattern"] == StringValue(value="%ecun:N%eint:Y%")
+    assert ortholog_pattern[-1]["profile_pattern"] == StringValue(
+        value="%ecun:N%eint:Y%"
+    )
 
 
 async def test_a_changed_list_replaces_the_held_pattern(
-    ortholog_pattern: None,
+    ortholog_pattern: list[dict[str, ParamValue]],
 ) -> None:
-    del ortholog_pattern
     validated = await validate_parameters(
         _CTX,
         stated={"excluded_species": StringValue(value="eint")},
@@ -134,9 +139,15 @@ async def test_a_changed_list_replaces_the_held_pattern(
     )
 
     assert validated.params["profile_pattern"] == StringValue(value="%ecun:Y%eint:N%")
+    assert ortholog_pattern[-1]["profile_pattern"] == StringValue(
+        value="%ecun:Y%eint:N%"
+    )
+    assert ortholog_pattern[-1]["excluded_species"] == StringValue(value="eint")
 
 
-async def test_lists_that_select_nothing_are_refused(ortholog_pattern: None) -> None:
+async def test_lists_that_select_nothing_are_refused(
+    ortholog_pattern: list[dict[str, ParamValue]],
+) -> None:
     del ortholog_pattern
     with pytest.raises(ValidationError, match="select no species"):
         await validate_parameters(
@@ -150,7 +161,9 @@ async def test_lists_that_select_nothing_are_refused(ortholog_pattern: None) -> 
         )
 
 
-async def test_stated_lists_win_over_a_stated_pattern(ortholog_pattern: None) -> None:
+async def test_stated_lists_win_over_a_stated_pattern(
+    ortholog_pattern: list[dict[str, ParamValue]],
+) -> None:
     del ortholog_pattern
     validated = await validate_parameters(
         _CTX,
@@ -164,6 +177,50 @@ async def test_stated_lists_win_over_a_stated_pattern(ortholog_pattern: None) ->
     )
 
     assert validated.params["profile_pattern"] == StringValue(value="%ecun:N%eint:Y%")
+
+
+async def test_a_list_naming_an_unknown_species_is_refused_with_candidates(
+    ortholog_pattern: list[dict[str, ParamValue]],
+) -> None:
+    del ortholog_pattern
+    with pytest.raises(ValidationError) as refused:
+        await validate_parameters(
+            _CTX,
+            stated={"included_species": StringValue(value="Encephalitozoon hellem")},
+            callbacks=validation_callbacks(),
+            about=None,
+        )
+
+    assert (refused.value.detail or "").startswith(
+        "included_species names no entry ['Encephalitozoon hellem']. Nearest entries: "
+    )
+
+
+async def test_a_verdict_on_the_unchanged_held_list_passes_the_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _serve(
+        monkeypatch,
+        _ortholog_pattern(),
+        errors={"general": [], "byKey": {"excluded_species": ["Retired code"]}},
+    )
+
+    validated = await validate_parameters(
+        _CTX,
+        stated={"included_species": StringValue(value="eint")},
+        context={
+            "included_species": StringValue(value=""),
+            "excluded_species": StringValue(value="ecun"),
+            "profile_pattern": StringValue(value="%ecun:N%"),
+        },
+        callbacks=validation_callbacks(),
+        about=None,
+    )
+
+    assert validated.params == {
+        "included_species": StringValue(value="eint"),
+        "profile_pattern": StringValue(value="%ecun:N%eint:Y%"),
+    }
 
 
 async def test_a_search_without_species_lists_is_unchanged(
