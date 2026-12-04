@@ -410,7 +410,11 @@ class TestAGeneralVerdictRefusesOnlyWhatAStatementAdds:
             about=None,
         )
 
-        assert result.params == stated
+        assert result.params == {
+            "included_species": StringValue(value="pfal"),
+            "excluded_species": StringValue(value="hsap"),
+            "profile_pattern": StringValue(value=_PATTERN),
+        }
 
     async def test_a_statement_that_adds_a_general_error_is_refused(
         self, answers: list[str]

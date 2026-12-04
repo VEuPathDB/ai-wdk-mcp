@@ -9,6 +9,7 @@ from veupathdb import JSONObject, get_logger
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import (
     PHYLETIC_EXPRESSION_PARAM,
+    PHYLETIC_LIST_PARAMS,
     PHYLETIC_PARAM_NAMES,
     ParameterCanonicalizer,
     ParamGraph,
@@ -42,6 +43,11 @@ from veupathdb_mcp.catalog.eda_backed import (
 from veupathdb_mcp.catalog.param_adapters import (
     adapt_param_from_wdk,
     adapt_param_specs_from_search,
+)
+from veupathdb_mcp.catalog.param_phyletic import (
+    PhyleticListError,
+    PhyleticNoSelection,
+    phyletic_values_of,
 )
 from veupathdb_mcp.catalog.phyletic_logic import admit_expression
 from veupathdb_mcp.catalog.search_context import context_for_metadata_read
@@ -302,6 +308,17 @@ def _canonical_census_pattern(
             return stated
 
 
+async def _derived_phyletic_values(
+    declarations: Sequence[WDKParameter],
+    values: Mapping[str, ParamValue],
+    about: ResolveContext | str,
+) -> dict[str, ParamValue]:
+    derived = await phyletic_values_of(declarations, values, about)
+    if derived == {}:
+        raise PhyleticListError(PhyleticNoSelection())
+    return derived or {}
+
+
 async def _checked_phyletic_expression(
     site_id: str, response: WDKSearchResponse, stated: dict[str, ParamValue]
 ) -> dict[str, ParamValue]:
@@ -377,8 +394,9 @@ async def validate_parameters(
     """The stated values in the catalog's form, judged under the values the step
     already holds. Only a stated value is canonicalized or refused; a context
     value goes to WDK as it is, and ``held_validation`` is the verdict WDK
-    stored for the step. The result holds the stated values and each site-set
-    value neither map holds."""
+    stored for the step. A stated species list states the profile_pattern the
+    two lists derive, and lists that select no species are refused. The result
+    holds the stated values and each site-set value neither map holds."""
     resolved_record_type = await callbacks.resolve_record_type_for_search(
         ctx.record_type, ctx.search_name
     )
@@ -392,17 +410,27 @@ async def validate_parameters(
             record_type_hint=record_type_hint,
         )
     held = {name: value for name, value in context.items() if name not in stated}
+    sent = {**held, **stated}
 
     resolved = await resolve_search_details(
         ctx,
         resolved_record_type=resolved_record_type,
-        parameters={**held, **stated},
+        parameters=sent,
     )
     response = resolved.response
     if stated and EDA_ANALYSIS_SPEC_PARAM not in held:
-        check_eda_parameters(
-            response.search_data, encode_wdk_params({**held, **stated})
-        )
+        check_eda_parameters(response.search_data, encode_wdk_params(sent))
+
+    if PHYLETIC_LIST_PARAMS & stated.keys():
+        stated = {
+            **stated,
+            **await _derived_phyletic_values(
+                response.search_data.parameters or [],
+                sent,
+                ctx.site_id if about is None else about,
+            ),
+        }
+        held = {name: value for name, value in context.items() if name not in stated}
 
     param_spec_map = adapt_param_specs_from_search(response.search_data)
     written = await _checked_phyletic_expression(ctx.site_id, response, dict(stated))
@@ -416,7 +444,7 @@ async def validate_parameters(
 
     # A tree param counts only its leaves, so a branch selection scores zero
     # until it is expanded. WDK must judge what will be sent, not what arrived.
-    if canonical != written:
+    if {**held, **canonical} != sent:
         resolved = await resolve_search_details(
             ctx,
             resolved_record_type=resolved_record_type,

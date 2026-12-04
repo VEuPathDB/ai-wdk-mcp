@@ -31,6 +31,13 @@ from veupathdb_mcp.catalog.param_validation import ValidationCallbacks
 
 PHYLETIC_STRAIN = "Plasmodium falciparum 3D7"
 PHYLETIC_MAPS = ("phyletic_indent_map", "phyletic_term_map")
+PHYLETIC_TREE: dict[str, list[list[str | None]]] = {
+    "phyletic_indent_map": [["hsap", "1", None], ["pfal", "1", None]],
+    "phyletic_term_map": [
+        ["hsap", "Homo sapiens", None],
+        ["pfal", "Plasmodium falciparum", None],
+    ],
+}
 
 
 class ParamFields(TypedDict, total=False):
@@ -193,7 +200,9 @@ def bound(value: ParamValue) -> list[str]:
     raise AssertionError(msg)
 
 
-def hidden_map_param(name: str) -> WDKParameter:
+def hidden_map_param(
+    name: str, entries: list[list[str | None]] | None = None
+) -> WDKParameter:
     """A hidden checkbox param that carries the empty selection."""
     raw: JSONObject = {
         "type": "multi-pick-vocabulary",
@@ -203,6 +212,7 @@ def hidden_map_param(name: str) -> WDKParameter:
         "is_visible": False,
         "allow_empty_value": True,
         "initial_display_value": "[]",
+        "vocabulary": cast("JsonValue", entries),
     }
     return cast("WDKParameter", WDKEnumParam.model_validate(raw))
 
@@ -247,7 +257,7 @@ def phyletic_search_params(
     return [
         profile_pattern,
         *species_lists,
-        *(hidden_map_param(name) for name in PHYLETIC_MAPS),
+        *(hidden_map_param(name, PHYLETIC_TREE[name]) for name in PHYLETIC_MAPS),
         organism_param(organism_initial),
     ]
 

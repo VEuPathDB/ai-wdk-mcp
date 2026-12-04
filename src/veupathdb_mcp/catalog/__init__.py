@@ -111,6 +111,7 @@ from veupathdb_mcp.catalog.param_phyletic import (
     genome_names,
     is_phyletic_sheet,
     phyletic_refusal,
+    phyletic_values_of,
 )
 from veupathdb_mcp.catalog.param_resolution import SearchParametersResult
 from veupathdb_mcp.catalog.param_sheet import SheetEntry, build_sheet
@@ -388,6 +389,7 @@ __all__ = [
     "ortho_taxonomy",
     "phyletic_refusal",
     "phyletic_tree_for_search",
+    "phyletic_values_of",
     "post_decision",
     "radio_pairs",
     "rank_experiments_elsewhere",

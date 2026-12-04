@@ -22,7 +22,6 @@ from veupathdb.domain.parameters import (
     ParamGraph,
     ParamSpecNormalized,
     ParamValue,
-    PhyleticBinding,
     SinglePickValue,
     Stated,
     StringMembers,
@@ -75,10 +74,10 @@ from veupathdb_mcp.catalog.param_intent import (
     contrast_role,
 )
 from veupathdb_mcp.catalog.param_phyletic import (
+    PhyleticListError,
     PhyleticNoSelection,
-    derive_phyletic_overrides,
     is_phyletic_sheet,
-    phyletic_refusal,
+    phyletic_values_of,
 )
 from veupathdb_mcp.catalog.search_context import (
     NotNarrowed,
@@ -157,24 +156,17 @@ async def _derived_phyletic(
 ) -> OverrideMap:
     if not is_phyletic_sheet(infos) or PHYLETIC_LIST_PARAMS & refused.names:
         return overrides
-    lists = {
-        name: to_wire(value)
-        for name, value in overrides.items()
-        if name in PHYLETIC_LIST_PARAMS
-    }
-    derived = (
-        derive_phyletic_overrides(list(declarations), lists)
-        if lists
-        else PhyleticNoSelection()
-    )
-    match derived:
-        case PhyleticBinding() as binding:
-            return {**overrides, **read_declared(declarations, binding.model_dump())}
-        case refused_lists:
-            refusal = await phyletic_refusal(
-                refused_lists, declarations, site_id if about is None else about
-            )
-    refused.note(refusal, refused_names(refusal))
+    try:
+        derived = await phyletic_values_of(
+            declarations, overrides, site_id if about is None else about
+        )
+    except PhyleticListError as refusal:
+        refused.note(refusal, refused_names(refusal))
+        return overrides
+    if derived:
+        return {**overrides, **derived}
+    nothing = PhyleticListError(PhyleticNoSelection())
+    refused.note(nothing, refused_names(nothing))
     return overrides
 
 

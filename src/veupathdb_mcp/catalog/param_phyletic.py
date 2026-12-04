@@ -12,14 +12,17 @@ from veupathdb.domain.parameters import (
     PHYLETIC_EXPRESSION_PARAM,
     PHYLETIC_LIST_PARAMS,
     SHOWN_CANDIDATES,
+    ParamValue,
     PhyleticBinding,
     PhyleticNode,
     PhyleticTree,
     PhyleticUnresolved,
+    StringValue,
     VocabOption,
     derive_binding,
     entry_name,
     rank_entries,
+    to_wire,
 )
 from veupathdb.errors import (
     ValidationError,
@@ -187,8 +190,37 @@ def is_phyletic_sheet(infos: list[ParameterInfo]) -> bool:
     the names that identify the search here. What the call proposes is not part
     of the signature: naming neither list is itself an empty selection.
     """
-    names = {info.name for info in infos}
+    return _names_the_binding({info.name for info in infos})
+
+
+def _names_the_binding(names: set[str]) -> bool:
     return frozenset(PhyleticBinding.model_fields) <= names
+
+
+async def phyletic_values_of(
+    declarations: Sequence[WDKParameter],
+    stated: Mapping[str, ParamValue],
+    about: ResolveContext | str,
+) -> dict[str, ParamValue] | None:
+    if not _names_the_binding({d.name for d in declarations}):
+        return None
+    lists = {
+        name: to_wire(value)
+        for name, value in stated.items()
+        if name in PHYLETIC_LIST_PARAMS
+    }
+    if not lists:
+        return None
+    match derive_phyletic_overrides(list(declarations), lists):
+        case PhyleticBinding() as binding:
+            return {
+                name: StringValue(value=value)
+                for name, value in binding.model_dump().items()
+            }
+        case PhyleticNoSelection():
+            return {}
+        case refused:
+            raise await phyletic_refusal(refused, declarations, about)
 
 
 def _ranked_entries(tree: PhyleticTree, unknown: Sequence[str]) -> list[VocabOption]:
