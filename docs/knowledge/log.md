@@ -1,5 +1,11 @@
 # Knowledge log
 
+## 2026-12-04 - 0.9.0b38: takes veupathdb-py 0.9.0b31
+
+- veupathdb-py 0.9.0b31 exports `veupathdb.wdk.shown_name_of`, the rule
+  `WDKBaseParameter.shown_name` reads, so a host strips a stored display name by the same
+  rule. Nothing in this library changes.
+
 ## 2026-12-04 - 0.9.0b37: a parameter's display name carries no trailing colon
 
 - veupathdb-py 0.9.0b30 adds `WDKBaseParameter.shown_name`, the display name without the
