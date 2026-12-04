@@ -239,3 +239,21 @@ async def test_a_search_without_species_lists_is_unchanged(
         "min_score": StringValue(value="0.7"),
         "algorithm": StringValue(value="signalp"),
     }
+
+
+async def test_a_list_name_on_another_search_states_only_itself(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _serve(
+        monkeypatch,
+        [WDKStringParam(name="included_species", display_name="included_species")],
+    )
+
+    validated = await validate_parameters(
+        _CTX,
+        stated={"included_species": StringValue(value="eint")},
+        callbacks=validation_callbacks(),
+        about=None,
+    )
+
+    assert validated.params == {"included_species": StringValue(value="eint")}

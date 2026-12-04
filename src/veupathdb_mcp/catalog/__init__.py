@@ -112,6 +112,7 @@ from veupathdb_mcp.catalog.param_phyletic import (
     is_phyletic_sheet,
     phyletic_refusal,
     phyletic_values_of,
+    phyletic_values_required,
 )
 from veupathdb_mcp.catalog.param_resolution import SearchParametersResult
 from veupathdb_mcp.catalog.param_sheet import SheetEntry, build_sheet
@@ -390,6 +391,7 @@ __all__ = [
     "phyletic_refusal",
     "phyletic_tree_for_search",
     "phyletic_values_of",
+    "phyletic_values_required",
     "post_decision",
     "radio_pairs",
     "rank_experiments_elsewhere",

@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import cast
+from typing import Protocol, cast
 
 from pydantic import BaseModel, Field, JsonValue
 from veupathdb import JSONObject, get_logger
@@ -39,7 +39,7 @@ from veupathdb_mcp.catalog.discovery_service import (
     get_discovery_service,
 )
 from veupathdb_mcp.catalog.param_discovery import fetch_search_details
-from veupathdb_mcp.catalog.param_formatting import PHYLETIC_LISTS_FORM, ParameterInfo
+from veupathdb_mcp.catalog.param_formatting import PHYLETIC_LISTS_FORM
 from veupathdb_mcp.catalog.taxonomy import (
     ORTHOMCL_PHYLETIC_SEARCH,
     PHYLETIC_PROFILE_SEARCH,
@@ -183,18 +183,19 @@ def _list_rows(refused: PhyleticUnresolvedProposal) -> list[JSONObject]:
     return rows
 
 
-def is_phyletic_sheet(infos: list[ParameterInfo]) -> bool:
-    """Whether this sheet belongs to a phyletic search.
+class _Named(Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+def is_phyletic_sheet(infos: Sequence[_Named]) -> bool:
+    """Whether this sheet, or these declarations, belong to a phyletic search.
 
     The sheet drops the two structural maps, so the pattern and the two lists are
     the names that identify the search here. What the call proposes is not part
     of the signature: naming neither list is itself an empty selection.
     """
-    return _names_the_binding({info.name for info in infos})
-
-
-def _names_the_binding(names: set[str]) -> bool:
-    return frozenset(PhyleticBinding.model_fields) <= names
+    return frozenset(PhyleticBinding.model_fields) <= {info.name for info in infos}
 
 
 async def phyletic_values_of(
@@ -202,7 +203,7 @@ async def phyletic_values_of(
     stated: Mapping[str, ParamValue],
     about: ResolveContext | str,
 ) -> dict[str, ParamValue] | None:
-    if not _names_the_binding({d.name for d in declarations}):
+    if not is_phyletic_sheet(declarations):
         return None
     lists = {
         name: to_wire(value)
@@ -221,6 +222,18 @@ async def phyletic_values_of(
             return {}
         case refused:
             raise await phyletic_refusal(refused, declarations, about)
+
+
+async def phyletic_values_required(
+    declarations: Sequence[WDKParameter],
+    stated: Mapping[str, ParamValue],
+    about: ResolveContext | str,
+) -> dict[str, ParamValue]:
+    match await phyletic_values_of(declarations, stated, about):
+        case dict() as values if values:
+            return values
+        case _:
+            raise PhyleticListError(PhyleticNoSelection())
 
 
 def _ranked_entries(tree: PhyleticTree, unknown: Sequence[str]) -> list[VocabOption]:

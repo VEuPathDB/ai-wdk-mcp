@@ -75,9 +75,8 @@ from veupathdb_mcp.catalog.param_intent import (
 )
 from veupathdb_mcp.catalog.param_phyletic import (
     PhyleticListError,
-    PhyleticNoSelection,
     is_phyletic_sheet,
-    phyletic_values_of,
+    phyletic_values_required,
 )
 from veupathdb_mcp.catalog.search_context import (
     NotNarrowed,
@@ -157,17 +156,13 @@ async def _derived_phyletic(
     if not is_phyletic_sheet(infos) or PHYLETIC_LIST_PARAMS & refused.names:
         return overrides
     try:
-        derived = await phyletic_values_of(
+        derived = await phyletic_values_required(
             declarations, overrides, site_id if about is None else about
         )
     except PhyleticListError as refusal:
         refused.note(refusal, refused_names(refusal))
         return overrides
-    if derived:
-        return {**overrides, **derived}
-    nothing = PhyleticListError(PhyleticNoSelection())
-    refused.note(nothing, refused_names(nothing))
-    return overrides
+    return {**overrides, **derived}
 
 
 def _visible_slot(

@@ -45,9 +45,8 @@ from veupathdb_mcp.catalog.param_adapters import (
     adapt_param_specs_from_search,
 )
 from veupathdb_mcp.catalog.param_phyletic import (
-    PhyleticListError,
-    PhyleticNoSelection,
-    phyletic_values_of,
+    is_phyletic_sheet,
+    phyletic_values_required,
 )
 from veupathdb_mcp.catalog.phyletic_logic import admit_expression
 from veupathdb_mcp.catalog.search_context import context_for_metadata_read
@@ -314,17 +313,12 @@ async def _derived_phyletic_values(
     held: Mapping[str, ParamValue],
     about: ResolveContext | str,
 ) -> dict[str, ParamValue]:
-    match await phyletic_values_of(declarations, {**held, **stated}, about):
-        case None:
-            return {}
-        case derived if derived:
-            return {
-                name: value
-                for name, value in derived.items()
-                if name in stated or held.get(name) != value
-            }
-        case _:
-            raise PhyleticListError(PhyleticNoSelection())
+    derived = await phyletic_values_required(declarations, {**held, **stated}, about)
+    return {
+        name: value
+        for name, value in derived.items()
+        if name in stated or held.get(name) != value
+    }
 
 
 async def _checked_phyletic_expression(
@@ -430,11 +424,12 @@ async def validate_parameters(
     if stated and EDA_ANALYSIS_SPEC_PARAM not in held:
         check_eda_parameters(response.search_data, encode_wdk_params(sent))
 
-    if PHYLETIC_LIST_PARAMS & stated.keys():
+    declarations = response.search_data.parameters or []
+    if PHYLETIC_LIST_PARAMS & stated.keys() and is_phyletic_sheet(declarations):
         stated = {
             **stated,
             **await _derived_phyletic_values(
-                response.search_data.parameters or [],
+                declarations,
                 stated,
                 held,
                 ctx.site_id if about is None else about,
