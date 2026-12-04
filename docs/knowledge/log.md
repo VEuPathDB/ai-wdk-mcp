@@ -1,5 +1,17 @@
 # Knowledge log
 
+## 2026-12-04 - 0.9.0b37: a parameter's display name carries no trailing colon
+
+- veupathdb-py 0.9.0b30 adds `WDKBaseParameter.shown_name`, the display name without the
+  trailing colons and white space a site prints after it, or the parameter name when nothing
+  is left.
+- Every parameter shape the library returns and every refusal or decision that names a
+  parameter reads `shown_name`: `ParameterInfo.display_name`, `ParamSpecResponse` and
+  `StatedParamSpec`, whose `display_name` is now always present, the filter that selects too
+  few, and the parameter a refused vocabulary entry or a phyletic species list is asked
+  under.
+- `veupathdb-mcp` is 0.9.0b37.
+
 ## 2026-12-04 - 0.9.0b36: every write derives the profile pattern
 
 - `catalog.phyletic_values_of` is the one derivation of `profile_pattern` from

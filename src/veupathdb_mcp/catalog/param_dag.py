@@ -486,7 +486,7 @@ def _picked(
     declaration: WDKParameter, terms: Sequence[str]
 ) -> list[tuple[NamedVocabulary, str, str]]:
     vocabulary = NamedVocabulary(
-        display=declaration.display_name or declaration.name,
+        display=declaration.shown_name,
         options=flatten_vocab(declaration.vocabulary),
     )
     return [(vocabulary, term, "") for term in terms]

@@ -91,7 +91,7 @@ def format_search_overview(
         info = by_name[sheet.name]
         entry = ParamOverviewEntry(
             name=sheet.name,
-            display_name=sheet.display_name or sheet.name,
+            display_name=sheet.display_name,
             type=sheet.type,
             description=sheet.help,
             stated_schema=info.stated_schema,

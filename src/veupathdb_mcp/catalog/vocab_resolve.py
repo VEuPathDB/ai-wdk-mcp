@@ -182,7 +182,7 @@ async def ordered_refusal(
     """``ordered_by_vocabulary`` over the declarations the refusal was read under."""
     vocabularies = {
         d.name: NamedVocabulary(
-            display=d.display_name or d.name, options=flatten_vocab(d.vocabulary)
+            display=d.shown_name, options=flatten_vocab(d.vocabulary)
         )
         for d in declarations
     }

@@ -24,7 +24,7 @@ def _spec[S: _ParamSpecFields](
     is_multi = param.type == "multi-pick-vocabulary"
     return spec(
         name=param.name,
-        display_name=param.display_name or None,
+        display_name=param.shown_name,
         type=param.type,
         allow_empty_value=param.allow_empty_value,
         allow_multiple_values=is_multi,

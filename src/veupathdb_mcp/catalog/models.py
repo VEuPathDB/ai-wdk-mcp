@@ -13,7 +13,7 @@ from veupathdb.model import CamelModel
 
 class _ParamSpecFields(CamelModel):
     name: str
-    display_name: str | None = Field(default=None)
+    display_name: str
     type: str
     allow_empty_value: bool = Field(default=False)
     allow_multiple_values: bool | None = Field(default=None)

@@ -430,7 +430,7 @@ def format_typed_param(
     held = held_default(param)
     return ParameterInfo(
         name=name,
-        display_name=param.display_name or name,
+        display_name=param.shown_name,
         type=param.type,
         required=param.required,
         is_visible=param.is_visible,

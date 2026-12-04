@@ -286,7 +286,7 @@ async def _ordered(
     tree = phyletic_tree_of(list(declarations))
     match refusal.refused:
         case PhyleticUnresolvedProposal() as proposal if tree is not None:
-            displays = {d.name: d.display_name or d.name for d in declarations}
+            displays = {d.name: d.shown_name for d in declarations}
             labels = tree.labels()
             lists = proposal.unknown_by_list()
             asked = [

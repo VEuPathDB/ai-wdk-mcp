@@ -65,7 +65,7 @@ class TooFewSelectedError(ValidationError):
     def __init__(self, declaration: WDKFilterParam, count: int) -> None:
         unit = declaration.filter_data_type_display_name or "records"
         detail = (
-            f"{declaration.name} ({declaration.display_name}) selects {count:,} "
+            f"{declaration.name} ({declaration.shown_name}) selects {count:,} "
             f"{unit}; it needs at least {declaration.min_selected_count:,}. "
             "State a wider filter."
         )
