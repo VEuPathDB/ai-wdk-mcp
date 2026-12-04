@@ -1,5 +1,15 @@
 # Knowledge log
 
+## 2026-12-04 - 0.9.0b36: every write derives the profile pattern
+
+- `catalog.phyletic_values_of` is the one derivation of `profile_pattern` from
+  `included_species` and `excluded_species`. The FRAME walk and `validate_parameters` both
+  call it, so a write that states or changes a species list sends the derived pattern, and a
+  held pattern never outlives a changed list. A value the step already holds stays held.
+- `catalog.phyletic_values_required` is the one place that refuses lists that select no
+  species. A search with no phyletic binding is a caller error there, not that refusal.
+- `catalog.is_phyletic_sheet` takes any `Sequence[NamedParameter]`.
+
 ## 2026-12-02 - 0.9.0b35: the embedder reports what each request was billed
 
 - `veupathdb_mcp.embeddings` exports `EmbeddingUsage`, `EmbeddingUsageReporter` and

@@ -385,6 +385,7 @@
     "MAX_EXPRESSION_WORK",
     "MovedParentError",
     "NOTHING_READ",
+    "NamedParameter",
     "NamedVocabulary",
     "NarrowingFailed",
     "NarrowingUnsupported",

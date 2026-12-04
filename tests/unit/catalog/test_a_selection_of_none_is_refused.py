@@ -52,15 +52,15 @@ async def test_no_stated_list_selects_none() -> None:
     assert refused.value.refused == PhyleticNoSelection()
 
 
-async def test_a_search_without_the_binding_selects_none() -> None:
-    with pytest.raises(PhyleticListError) as refused:
+async def test_a_search_without_the_binding_is_a_misuse() -> None:
+    with pytest.raises(ValueError, match="no phyletic binding") as refused:
         await phyletic_values_required(
             [WDKStringParam(name="included_species")],
             {"included_species": StringValue(value="pfal")},
             "plasmodb",
         )
 
-    assert refused.value.refused == PhyleticNoSelection()
+    assert type(refused.value) is ValueError
 
 
 def test_the_declarations_of_a_phyletic_search_name_its_sheet() -> None:

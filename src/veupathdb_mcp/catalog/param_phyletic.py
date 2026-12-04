@@ -183,12 +183,12 @@ def _list_rows(refused: PhyleticUnresolvedProposal) -> list[JSONObject]:
     return rows
 
 
-class _Named(Protocol):
+class NamedParameter(Protocol):
     @property
     def name(self) -> str: ...
 
 
-def is_phyletic_sheet(infos: Sequence[_Named]) -> bool:
+def is_phyletic_sheet(infos: Sequence[NamedParameter]) -> bool:
     """Whether this sheet, or these declarations, belong to a phyletic search.
 
     The sheet drops the two structural maps, so the pattern and the two lists are
@@ -229,6 +229,9 @@ async def phyletic_values_required(
     stated: Mapping[str, ParamValue],
     about: ResolveContext | str,
 ) -> dict[str, ParamValue]:
+    if not is_phyletic_sheet(declarations):
+        msg = "the declarations name no phyletic binding"
+        raise ValueError(msg)
     match await phyletic_values_of(declarations, stated, about):
         case dict() as values if values:
             return values

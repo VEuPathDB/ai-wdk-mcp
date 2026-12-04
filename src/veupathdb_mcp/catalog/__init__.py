@@ -104,6 +104,7 @@ from veupathdb_mcp.catalog.param_intent import (
     is_direction_param,
 )
 from veupathdb_mcp.catalog.param_phyletic import (
+    NamedParameter,
     PhyleticListError,
     PhyleticNoSelection,
     PhyleticUnresolvedProposal,
@@ -278,6 +279,7 @@ __all__ = [
     "FilterReads",
     "GetParameterOptionsResult",
     "MovedParentError",
+    "NamedParameter",
     "NamedVocabulary",
     "NarrowingFailed",
     "NarrowingUnsupported",
