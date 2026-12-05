@@ -99,7 +99,9 @@ async def _fallback_scan_record_types(
         )
         if name != ctx.search_name
     ]
-    detail = f"Search not found: {ctx.search_name}."
+    detail = (
+        f"{ctx.site_id} lists no search {ctx.search_name} under {resolved_record_type}."
+    )
     if suggestions:
         detail += f" Did you mean: {suggestions}?"
     error_dict: JSONObject = {

@@ -151,9 +151,36 @@ async def test_an_absent_search_is_never_its_own_suggestion(
         await param_discovery.fetch_search_details(ctx, record_types=[])
 
     detail = excinfo.value.detail
-    assert "Search not found: GenesByOrthologPattern." in detail
+    assert detail.startswith("plasmodb lists no search GenesByOrthologPattern")
     assert "'GenesByOrthologs'" in detail
     assert "'GenesByOrthologPattern'" not in detail
+
+
+@pytest.mark.asyncio
+async def test_an_absent_search_says_not_found_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    discovery = MagicMock()
+    discovery.get_search_details = AsyncMock(
+        side_effect=VEuPathDBError(
+            code=VEuPathDBErrorCode.WDK_ERROR, title="x", status=404, detail="404"
+        )
+    )
+    discovery.get_searches = AsyncMock(
+        return_value=[_search("GenesByExportPrediction"), _search("GenesByExonCount")]
+    )
+    monkeypatch.setattr(param_discovery, "get_discovery_service", lambda: discovery)
+    ctx = SearchContext(
+        site_id="plasmodb", record_type="transcript", search_name="ExportPred"
+    )
+
+    with pytest.raises(ValidationError) as excinfo:
+        await param_discovery.fetch_search_details(ctx, record_types=[])
+
+    assert str(excinfo.value) == (
+        "Search not found: plasmodb lists no search ExportPred under transcript. "
+        "Did you mean: ['GenesByExportPrediction', 'GenesByExonCount']?"
+    )
 
 
 @pytest.mark.asyncio
