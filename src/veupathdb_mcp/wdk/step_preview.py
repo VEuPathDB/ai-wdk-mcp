@@ -4,6 +4,7 @@ the first records, and a temporary download URL."""
 from veupathdb import JSONObject, strip_html_tags
 from veupathdb.errors import VEuPathDBError
 from veupathdb.wdk import (
+    DownloadFormat,
     StrategyAPI,
     WDKAnswer,
     WDKRecordInstance,
@@ -22,7 +23,7 @@ async def step_download_url(
     site_id: str,
     step_id: int,
     *,
-    output_format: str,
+    output_format: DownloadFormat,
     attributes: list[str] | None = None,
 ) -> str:
     """Where the step's results download from, for as long as WDK keeps them.

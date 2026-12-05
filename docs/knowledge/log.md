@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b40: a step download is the format asked
+
+- `get_step_download_url` serves csv and tab as the site's tabular report and json as the
+  standard report, through `veupathdb-py` 0.9.0b32; with no attributes named, a table has the
+  columns the step shows on the site.
+- `veupathdb-mcp` is 0.9.0b40.
+
 ## 2026-12-05 - 0.9.0b39: a pattern set names a taxon
 
 - An entry of a phyletic pattern set is a code or a name: a clade, a genus, a species or a

@@ -219,7 +219,7 @@ async def get_step_download_url(
         site_id: VEuPathDB site, for example 'plasmodb'.
         wdk_step_id: WDK step id.
         output_format: Download format.
-        attributes: Attributes to include. Omit for the WDK default set.
+        attributes: Attributes to include. Omit for the columns the step shows on the site.
     """
     url = await step_download_url(
         site_id,
