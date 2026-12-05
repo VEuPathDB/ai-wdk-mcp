@@ -35,7 +35,6 @@ from veupathdb_mcp.settings import get_mcp_settings
 from veupathdb_mcp.strategy_line import install_strategy_line
 
 HEALTH_PATH = "/health"
-SERVE_PORT = 8100
 
 
 class ServerHealth(BaseModel):
@@ -105,7 +104,8 @@ def build_app() -> Starlette:
 
 def main() -> None:
     """Serve veupathdb-wdk-mcp on every interface of its container."""
-    uvicorn.run(build_app(), host=str(IPv4Address(0)), port=SERVE_PORT)
+    port = get_mcp_settings().wdk_mcp_port
+    uvicorn.run(build_app(), host=str(IPv4Address(0)), port=port)
 
 
 if __name__ == "__main__":

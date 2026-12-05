@@ -172,6 +172,37 @@ def test_the_server_declares_the_deployments_version() -> None:
     assert build_server().version == __version__
 
 
+def _served_port(monkeypatch: pytest.MonkeyPatch) -> int:
+    ports: list[int] = []
+
+    def serve(app: Starlette, *, host: str, port: int) -> None:
+        del app, host
+        ports.append(port)
+
+    monkeypatch.setattr(entrypoint.uvicorn, "run", serve)
+    entrypoint.main()
+    [port] = ports
+    return port
+
+
+@pytest.mark.usefixtures("mcp_deployment")
+def test_the_server_serves_on_8100_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("WDK_MCP_PORT", raising=False)
+
+    assert _served_port(monkeypatch) == 8100
+
+
+@pytest.mark.usefixtures("mcp_deployment")
+def test_the_server_serves_on_the_port_the_environment_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("WDK_MCP_PORT", "18123")
+
+    assert _served_port(monkeypatch) == 18123
+
+
 @pytest.fixture
 def open_gate() -> Iterator[None]:
     use_search_gate(open_search_gate)

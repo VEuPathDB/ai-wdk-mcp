@@ -41,6 +41,8 @@ class McpSettings(BaseSettings):
     # to an API.
     wdk_mcp_base_url: str = ""
     wdk_mcp_service_tokens: str = Field(default="", repr=False)
+    # The port the served process listens on.
+    wdk_mcp_port: int = Field(default=8100, ge=1, le=65535)
 
     # Accounted megabytes of per-site catalogs and semantic indexes one process
     # holds. The least recently used site leaves when the budget is reached.

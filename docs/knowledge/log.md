@@ -1,5 +1,10 @@
 # Knowledge log
 
+## 2026-12-05 - unreleased: the WDK server's port is a setting
+
+- `McpSettings.wdk_mcp_port` (`WDK_MCP_PORT`, default 8100) is the port `python -m veupathdb_mcp`
+  listens on, so a host's test tier can serve one process per worker. The research server keeps 8110.
+
 ## 2026-12-05 - 0.9.0b44: a catalog sync is awaited, never dropped
 
 - `DiscoveryService` owns a `CatalogTasks` (`service.tasks`): it keeps a reference to every

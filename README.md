@@ -15,7 +15,7 @@ application can call the same functions without going over the wire.
 
 ```bash
 uv sync
-uv run python -m veupathdb_mcp            # WDK, on :8100, /mcp and /health
+uv run python -m veupathdb_mcp            # WDK, on :8100 (WDK_MCP_PORT), /mcp and /health
 uv run python -m veupathdb_mcp.research   # research, on :8110, /mcp and /health
 ```
 
@@ -253,6 +253,7 @@ because a document naming the wrong host sends a client to the wrong authority.
 | `VEUPATHDB_SITES_CONFIG` | the `sites.yaml` this deployment serves; required, because the client library ships no default list and the first site read fails without one |
 | `VEUPATHDB_OAUTH_URL` | the OAuth server that signs VEuPathDB bearers |
 | `WDK_MCP_BASE_URL` | the URL a client reads the RFC 9728 document at |
+| `WDK_MCP_PORT` | the port the WDK server listens on (default 8100) |
 | `WDK_MCP_SERVICE_TOKENS` | `app_id:secret[,app_id:secret...]`; empty admits user bearers only |
 | `SITE_CATALOG_BUDGET_MB` | accounted megabytes of catalogs and indexes one process holds (default 512) |
 | `CATALOG_REFRESH_ENABLED` | whether this process rebuilds a stale catalog |
