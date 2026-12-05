@@ -428,7 +428,7 @@ reads `0.2.0-b5` as `0.2.0b5`.
 than a lint rule.
 
 The lock names `veupathdb-py` by the client repository
-(`https://github.com/VEuPathDB/ai-veupathdb-client`) at one release tag, `v0.1.0b24`,
+(`https://github.com/VEuPathDB/ai-veupathdb-client`) at the one release tag `[tool.uv.sources]` names,
 so a checkout of this repository alone installs and tests. To take a newer client:
 change `tag` in `[tool.uv.sources]`, run `uv lock --upgrade-package veupathdb-py`,
 then `uv sync`. Every name `src/` and `tests/` reads from the client comes from a client
