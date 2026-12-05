@@ -1,10 +1,15 @@
-"""The organisms a site declares, and the parameter of a search that names them."""
+"""The organisms a site declares, the sites that hold an organism, and the parameter
+of a search that names them."""
 
+import asyncio
 from collections.abc import Sequence
 
+from pydantic import ConfigDict, Field
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import VocabOption, exact_entry, vocab_keys
-from veupathdb.wdk import WDKParameter
+from veupathdb.errors import WDKError
+from veupathdb.model import CamelModel
+from veupathdb.wdk import WDKParameter, get_site_router
 
 from veupathdb_mcp.catalog.discovery_service import get_discovery_service
 
@@ -14,6 +19,54 @@ TAXON_SEARCH = "SequencesByTaxon"
 VEuPathDB's own site-search client reads the same one
 (``web-monorepo`` ``packages/libs/web-common/src/hooks/organisms.ts``).
 """
+
+
+def _names(genome: str, wanted: str) -> bool:
+    named = genome.casefold()
+    return named == wanted or named.startswith(f"{wanted} ")
+
+
+class OrganismHolders(CamelModel):
+    """The component sites whose genomes name an organism, and those that did not answer."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sites: list[str] = Field(default_factory=list)
+    unanswered: list[str] = Field(default_factory=list)
+
+
+async def _genomes(site_id: str, budget_seconds: float) -> list[str] | None:
+    try:
+        async with asyncio.timeout(budget_seconds):
+            return await list_organisms(site_id)
+    except WDKError, TimeoutError:
+        return None
+
+
+async def sites_holding_organism(
+    organism: str, *, budget_seconds: float
+) -> OrganismHolders:
+    """The component sites whose genomes name this organism or one of its strains.
+
+    A site that fails or does not answer inside ``budget_seconds`` is named in
+    ``unanswered`` and leaves the others' answer whole.
+    """
+    wanted = " ".join(organism.split()).casefold()
+    if not wanted:
+        return OrganismHolders()
+    sites = sorted(
+        site.id for site in get_site_router().list_sites() if not site.is_portal
+    )
+    genomes = await asyncio.gather(*(_genomes(site, budget_seconds) for site in sites))
+    read = list(zip(sites, genomes, strict=True))
+    return OrganismHolders(
+        sites=[
+            site
+            for site, held in read
+            if held is not None and any(_names(genome, wanted) for genome in held)
+        ],
+        unanswered=[site for site, held in read if held is None],
+    )
 
 
 async def list_organisms(site_id: str) -> list[str]:

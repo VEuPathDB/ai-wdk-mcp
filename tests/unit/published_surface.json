@@ -393,6 +393,7 @@
     "NoGeneRecordsError",
     "NoneOf",
     "NotNarrowed",
+    "OrganismHolders",
     "OverrideMap",
     "PHYLETIC_PROFILE_SEARCH",
     "ParamFetcher",

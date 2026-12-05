@@ -109,15 +109,3 @@ async def dataset_sites(
             ),
         )
         return [(dataset_id, site_id) for dataset_id, site_id in rows.all()]
-
-
-async def experiment_organisms(site_ids: Sequence[str]) -> list[tuple[str, str]]:
-    """Each (site, organism) pair the named sites' cards carry, once."""
-    organism = ExperimentCardRow.card["organism"].astext
-    async with index_session() as session:
-        rows = await session.execute(
-            select(ExperimentCardRow.site_id, organism)
-            .where(ExperimentCardRow.site_id.in_(list(site_ids)))
-            .distinct(),
-        )
-        return [(site_id, text) for site_id, text in rows.all()]

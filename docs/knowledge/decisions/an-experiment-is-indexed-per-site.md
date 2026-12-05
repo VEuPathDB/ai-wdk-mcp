@@ -19,9 +19,10 @@ Two functions serve them, and both are tools: `rank_experiments_elsewhere(site_i
 query)` ranks every component site except the caller's and the portal, keeps the best
 card of each site, drops a card under the search ranking's semantic floor, and returns
 the best sites first; `read_experiment(site_id, dataset_id)` returns one card.
-Two more read the stored cards in process and are not tools: `sites_holding_organism`
-names the component sites with a dataset of an organism, and `sites_publishing(dataset_ids)`
-names, in one read, the component sites whose cards hold each dataset id.
+One more reads the stored cards in process and is not a tool: `sites_publishing(dataset_ids)`
+names, in one read, the component sites whose cards hold each dataset id. Which sites hold
+an organism is read from each site's genome list (`catalog/organisms.py::sites_holding_organism`),
+not from the cards, because a site holds genomes that no dataset names.
 `search_for_searches` is not changed: it reads `catalog:{site_id}` and nothing else.
 `tests/integration/embeddings/test_the_own_site_lane_is_unchanged.py` proves that its
 answer is the same before and after other sites' experiments are indexed.

@@ -12,12 +12,11 @@ from pydantic import ConfigDict
 from veupathdb.model import CamelModel
 from veupathdb.wdk import get_site_router
 
-from veupathdb_mcp.catalog.experiment_card import ORGANISM_SEPARATOR, ExperimentCard
+from veupathdb_mcp.catalog.experiment_card import ExperimentCard
 from veupathdb_mcp.catalog.semantic_matching import _MIN_SEMANTIC_SIM
 from veupathdb_mcp.embeddings.experiment_index import (
     dataset_sites,
     experiment_index_id,
-    experiment_organisms,
     read_experiment_cards,
 )
 from veupathdb_mcp.embeddings.record_manager import search_indexes
@@ -95,19 +94,3 @@ async def sites_publishing(dataset_ids: Sequence[str]) -> dict[str, list[str]]:
     for dataset_id, site_id in await dataset_sites(dataset_ids, _component_site_ids()):
         sites[dataset_id].append(site_id)
     return {dataset_id: sorted(held) for dataset_id, held in sites.items()}
-
-
-async def sites_holding_organism(organism: str) -> list[str]:
-    """The component sites with a dataset of this organism or of one of its strains."""
-    wanted = " ".join(organism.split()).casefold()
-    if not wanted:
-        return []
-    held = await experiment_organisms(_component_site_ids())
-    return sorted(
-        {
-            site_id
-            for site_id, organisms in held
-            for named in organisms.casefold().split(ORGANISM_SEPARATOR)
-            if named == wanted or named.startswith(f"{wanted} ")
-        }
-    )

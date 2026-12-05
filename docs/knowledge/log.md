@@ -1,5 +1,17 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b42: a site holds an organism its genomes name
+
+- `sites_holding_organism` reads each component site's genome list (`list_organisms`, the
+  marked organism tree of `SequencesByTaxon`) and names every site whose genomes name the
+  organism or one of its strains. VEuPathDB itself is not read. The experiment cards no
+  longer decide it, so an organism with a genome and no dataset has its site. The answer is
+  an `OrganismHolders`: the sites that hold it, and the sites whose genome list raised a
+  `WDKError` or did not answer inside the host's `budget_seconds` (its one-site catalog-load
+  budget), so one site that is down leaves the others' answer whole.
+- `experiment_organisms` is removed.
+- `veupathdb-mcp` is 0.9.0b42.
+
 ## 2026-12-05 - 0.9.0b41: a table row carries its record's key
 
 - `TableRow.key` is the row's record primary key as its record page names it, one value per

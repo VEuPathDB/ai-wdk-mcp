@@ -11,7 +11,6 @@ from veupathdb_mcp.catalog.experiments import (
     UnknownExperimentError,
     rank_experiments_elsewhere,
     read_experiment,
-    sites_holding_organism,
     sites_publishing,
 )
 from veupathdb_mcp.embeddings.experiment_index import (
@@ -183,29 +182,6 @@ async def test_an_empty_sync_keeps_what_the_site_holds(four_sites: None) -> None
 
     assert await index_size(experiment_index_id("cryptodb")) == 2
     assert await read_experiment("cryptodb", "DS_c2") == _card("cryptodb", "DS_c2")
-
-
-async def test_a_site_holds_an_organism_one_of_its_cards_names(db: None) -> None:
-    del db
-    await _sync(
-        _card("cryptodb", "DS_c1"),
-        _card("toxodb", "DS_t1", organism="Toxoplasma gondii ME49"),
-        _card(
-            "toxodb",
-            "DS_t2",
-            organism="Neospora caninum Liverpool<br>Toxoplasma gondii GT1",
-        ),
-        _card("veupathdb", "DS_t1", organism="Toxoplasma gondii ME49"),
-    )
-
-    assert await sites_holding_organism("Toxoplasma gondii ME49") == ["toxodb"]
-    assert await sites_holding_organism("toxoplasma gondii") == ["toxodb"]
-    assert await sites_holding_organism("Neospora caninum Liverpool") == ["toxodb"]
-    assert await sites_holding_organism("Cryptosporidium parvum Iowa II") == [
-        "cryptodb"
-    ]
-    assert await sites_holding_organism("Toxoplasma gondii ME4") == []
-    assert await sites_holding_organism("Plasmodium vivax P01") == []
 
 
 async def test_each_dataset_names_the_component_sites_that_publish_it(

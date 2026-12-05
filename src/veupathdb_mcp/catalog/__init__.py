@@ -39,7 +39,6 @@ from veupathdb_mcp.catalog.experiments import (
     UnknownExperimentError,
     rank_experiments_elsewhere,
     read_experiment,
-    sites_holding_organism,
     sites_publishing,
 )
 from veupathdb_mcp.catalog.facet_ranges import (
@@ -62,9 +61,11 @@ from veupathdb_mcp.catalog.models import (
 )
 from veupathdb_mcp.catalog.organisms import (
     TAXON_SEARCH,
+    OrganismHolders,
     list_organisms,
     organism_parameter,
     organism_parameter_of,
+    sites_holding_organism,
 )
 from veupathdb_mcp.catalog.overview_formatting import (
     SearchOverviewResult,
@@ -287,6 +288,7 @@ __all__ = [
     "NoGeneRecordsError",
     "NoneOf",
     "NotNarrowed",
+    "OrganismHolders",
     "OverrideMap",
     "ParamFetcher",
     "ParamIntent",
