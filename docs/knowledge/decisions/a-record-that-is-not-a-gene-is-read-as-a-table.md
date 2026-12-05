@@ -21,8 +21,12 @@ so a search ranking never finds them.
 - `read_search_table(site_id, TableRequest)` runs one search of a record type that is not
   `gene` or `transcript` and returns its rows: one record per row, or one table row per row.
   Each row carries its record's display name (`record`) and its primary key as the record
-  page names it (`key`, one value per part, with no `project_id` part), so a host cites a
-  row by its key and never by its display name.
+  page names it (`key`, one value per part in the record type's order, `project_id`
+  included) and the id a researcher reads (`record_id`, the key without its project
+  part), so a host names a row by its id, links it by its key, and never uses its display
+  name for either. The record
+  service refuses a key short of a part (QA PlasmoDB answers 422, "expected: 2", for an
+  organism key without its project), and the page maps its path onto the parts in order.
   It asks the site for no more records than the rows it shows (at most 200). Only `contains`
   on records without a table scans more, up to 1000, so a search of millions of sequences or
   groups never sends the site a large report.

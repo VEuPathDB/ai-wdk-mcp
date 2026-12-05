@@ -66,6 +66,7 @@ async def test_the_genome_table_reads_gene_counts_and_busco(
     assert table.rows[0] == TableRow(
         record="Edhazardia aedis USNM 41457",
         key=["NCBITAXON_1003232"],
+        record_id="NCBITAXON_1003232",
         values={
             "species": "Edhazardia aedis",
             "genecount": "4262",
@@ -99,7 +100,7 @@ async def test_a_row_carries_the_key_of_its_record_page(wdk: respx.MockRouter) -
     ]
 
 
-async def test_a_key_leaves_out_the_project_its_page_does_not_name(
+async def test_a_key_holds_every_part_the_record_service_asks_for(
     wdk: respx.MockRouter,
 ) -> None:
     sole = '[{"name": "source_id", "value": "NCBITAXON_1003232"}]'
@@ -121,7 +122,9 @@ async def test_a_key_leaves_out_the_project_its_page_does_not_name(
         ),
     )
 
-    assert [row.key for row in table.rows] == [["NCBITAXON_1003232"]]
+    assert [(row.key, row.record_id) for row in table.rows] == [
+        (["NCBITAXON_1003232", "MicrosporidiaDB"], "NCBITAXON_1003232")
+    ]
 
 
 async def test_contains_keeps_only_the_rows_that_name_it(wdk: respx.MockRouter) -> None:

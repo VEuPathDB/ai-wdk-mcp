@@ -1,5 +1,13 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b43: a table row keeps its whole key
+
+- `TableRow.key` holds every part of the record's primary key, `project_id` included: the
+  record service refuses a key short of a part (QA PlasmoDB answered 422, "expected: 2", for
+  an organism key without its project).
+- `TableRow.record_id` is the key without its project part, the id a researcher reads.
+- `veupathdb-mcp` is 0.9.0b43.
+
 ## 2026-12-05 - 0.9.0b42: a site holds an organism its genomes name
 
 - `sites_holding_organism` reads each component site's genome list (`list_organisms`, the
