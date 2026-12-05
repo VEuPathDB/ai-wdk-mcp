@@ -20,6 +20,9 @@ so a search ranking never finds them.
   under `COLUMN_FLOOR`.
 - `read_search_table(site_id, TableRequest)` runs one search of a record type that is not
   `gene` or `transcript` and returns its rows: one record per row, or one table row per row.
+  Each row carries its record's display name (`record`) and its primary key as the record
+  page names it (`key`, one value per part, with no `project_id` part), so a host cites a
+  row by its key and never by its display name.
   It asks the site for no more records than the rows it shows (at most 200). Only `contains`
   on records without a table scans more, up to 1000, so a search of millions of sequences or
   groups never sends the site a large report.

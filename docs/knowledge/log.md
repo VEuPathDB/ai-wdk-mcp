@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b41: a table row carries its record's key
+
+- `TableRow.key` is the row's record primary key as its record page names it, one value per
+  part and no `project_id` part, beside `record`, the display name. An organism row's key is
+  its `NCBITAXON_` id, not its full name.
+- `veupathdb-mcp` is 0.9.0b41.
+
 ## 2026-12-05 - 0.9.0b40: a step download is the format asked
 
 - `get_step_download_url` serves csv and tab as the site's tabular report and json as the

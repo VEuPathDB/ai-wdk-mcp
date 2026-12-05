@@ -65,6 +65,7 @@ async def test_the_genome_table_reads_gene_counts_and_busco(
     assert (table.total_records, table.matched_rows, len(table.rows)) == (831, 5, 2)
     assert table.rows[0] == TableRow(
         record="Edhazardia aedis USNM 41457",
+        key=["NCBITAXON_1003232"],
         values={
             "species": "Edhazardia aedis",
             "genecount": "4262",
@@ -74,6 +75,53 @@ async def test_the_genome_table_reads_gene_counts_and_busco(
     )
     assert "Showing 2 of 5 rows" in table.note
     assert "831" in table.note
+
+
+async def test_a_row_carries_the_key_of_its_record_page(wdk: respx.MockRouter) -> None:
+    wdk.post(PORTAL_REPORT).mock(
+        return_value=httpx.Response(
+            200, json=recorded_body("veupathdb_genome_data_types_report.json")
+        )
+    )
+
+    table = await read_search_table(
+        "veupathdb",
+        TableRequest(
+            record_type="organism",
+            search_name="GenomeDataTypes",
+            columns=BUSCO,
+            limit=1,
+        ),
+    )
+
+    assert [(row.record, row.key) for row in table.rows] == [
+        ("Edhazardia aedis USNM 41457", ["NCBITAXON_1003232"])
+    ]
+
+
+async def test_a_key_leaves_out_the_project_its_page_does_not_name(
+    wdk: respx.MockRouter,
+) -> None:
+    sole = '[{"name": "source_id", "value": "NCBITAXON_1003232"}]'
+    with_project = (
+        '[{"name": "source_id", "value": "NCBITAXON_1003232"}, '
+        '{"name": "project_id", "value": "MicrosporidiaDB"}]'
+    )
+    recorded = json.dumps(recorded_body("veupathdb_genome_data_types_report.json"))
+    body = json.loads(recorded.replace(sole, with_project, 1))
+    wdk.post(PORTAL_REPORT).mock(return_value=httpx.Response(200, json=body))
+
+    table = await read_search_table(
+        "veupathdb",
+        TableRequest(
+            record_type="organism",
+            search_name="GenomeDataTypes",
+            columns=BUSCO,
+            limit=1,
+        ),
+    )
+
+    assert [row.key for row in table.rows] == [["NCBITAXON_1003232"]]
 
 
 async def test_contains_keeps_only_the_rows_that_name_it(wdk: respx.MockRouter) -> None:

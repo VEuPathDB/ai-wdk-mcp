@@ -36,10 +36,18 @@ _TABLE_ROWS: TypeAdapter[list[dict[str, JsonValue]]] = TypeAdapter(
 )
 
 
+_PAGE_LEAVES_OUT = "project_id"
+
+
 class TableRow(CamelModel):
-    """One row: the record it belongs to and the text of each chosen column."""
+    """One row: the record it belongs to and the text of each chosen column.
+
+    ``record`` is the record's display name; ``key`` is its primary key as the
+    record page names it, one value per part, with no project part.
+    """
 
     record: str
+    key: list[str]
     values: dict[str, str]
 
 
@@ -117,9 +125,15 @@ def _columns(
     return _chosen(asked, tables[table].columns, [], table)
 
 
-def _row(name: str, cells: dict[str, JsonValue], columns: list[ColumnInfo]) -> TableRow:
+def _row(
+    name: str,
+    key: list[str],
+    cells: dict[str, JsonValue],
+    columns: list[ColumnInfo],
+) -> TableRow:
     return TableRow(
         record=name,
+        key=key,
         values={column.name: cell_text(cells.get(column.name)) for column in columns},
     )
 
@@ -130,11 +144,12 @@ def _rows(
     rows: list[TableRow] = []
     for record in answer.records:
         name = strip_html_tags(record.display_name).strip()
+        key = [part.value for part in record.id if part.name != _PAGE_LEAVES_OUT]
         if table is None:
-            rows.append(_row(name, record.attributes, columns))
+            rows.append(_row(name, key, record.attributes, columns))
             continue
         listed = _TABLE_ROWS.validate_python(record.tables.get(table, []))
-        rows.extend(_row(name, cells, columns) for cells in listed)
+        rows.extend(_row(name, key, cells, columns) for cells in listed)
     return rows
 
 
