@@ -259,3 +259,8 @@ class TestPreferOriginalWdkError:
         chosen = prefer_original_wdk_error(WDKError("a", 422), WDKError("b", 500))
 
         assert type(chosen) is WDKError
+
+    def test_the_retry_names_veupathdb(self) -> None:
+        chosen = prefer_original_wdk_error(WDKError("a", 422), WDKError("b", 500))
+
+        assert chosen.detail == "a (retry on VEuPathDB also failed: b)"

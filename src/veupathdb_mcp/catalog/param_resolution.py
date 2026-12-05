@@ -240,8 +240,7 @@ def prefer_original_wdk_error(original: WDKError, fallback: WDKError) -> WDKErro
     saying only "Failed to load parameters for this search".
     """
     return WDKError(
-        f"{original.detail} (retry against the veupathdb portal also failed: "
-        f"{fallback.detail})",
+        f"{original.detail} (retry on VEuPathDB also failed: {fallback.detail})",
         original.status,
     )
 
