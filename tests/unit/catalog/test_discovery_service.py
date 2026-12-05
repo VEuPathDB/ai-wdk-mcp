@@ -27,7 +27,6 @@ def _service(budget_bytes: int) -> DiscoveryService:
         cache_dir=Path("/nonexistent"),
         budget_bytes=budget_bytes,
         policy=CatalogPolicy(),
-        spawn=asyncio.create_task,
     )
 
 

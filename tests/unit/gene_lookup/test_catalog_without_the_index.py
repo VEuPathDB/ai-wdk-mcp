@@ -7,16 +7,14 @@ whether or not that store answers.
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
 from asyncpg.exceptions import InvalidAuthorizationSpecificationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 from veupathdb.domain.parameters import WDKTreeBoxVocabNode, WDKVocabNodeData
 from veupathdb.domain.strategy import StepValidation
 from veupathdb.wdk import WDKEnumParam, WDKRecordType, WDKSearch, WDKSearchResponse
@@ -109,37 +107,19 @@ def _write_snapshot(cache_dir: Path) -> None:
     )
 
 
-@dataclass
-class _UnreachableIndex:
-    """The service under test and the background work its load started."""
-
-    service: DiscoveryService
-    spawned: list[asyncio.Task[None]]
-
-
 @pytest.fixture
 def unreachable_index(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> _UnreachableIndex:
+) -> DiscoveryService:
     """A discovery service whose index sync can only fail, wired to gene lookup."""
     monkeypatch.setenv("DATABASE_URL", CLOSED_PORT_DSN)
     monkeypatch.setenv("EMBEDDING_INDEX_SYNC_ENABLED", "true")
     _write_snapshot(tmp_path)
 
-    spawned: list[asyncio.Task[None]] = []
-
-    def spawn(
-        coro: Coroutine[Any, Any, None], /, *, name: str | None = None
-    ) -> asyncio.Task[None]:
-        task = asyncio.create_task(coro, name=name)
-        spawned.append(task)
-        return task
-
     service = DiscoveryService(
         cache_dir=tmp_path,
         budget_bytes=64 * _MEGABYTE,
         policy=CatalogPolicy(refresh=False, sync=True),
-        spawn=spawn,
     )
 
     def router() -> _Router:
@@ -150,31 +130,33 @@ def unreachable_index(
 
     monkeypatch.setattr(discovery_service, "get_site_router", router)
     monkeypatch.setattr(organisms, "get_discovery_service", discovery)
-    return _UnreachableIndex(service=service, spawned=spawned)
+    return service
 
 
 async def test_the_site_organisms_are_served_while_the_index_store_is_down(
-    unreachable_index: _UnreachableIndex,
+    unreachable_index: DiscoveryService,
 ) -> None:
     assert await list_organisms(SITE) == SITE_ORGANISMS
 
 
 async def test_the_failing_sync_is_a_separate_step_that_swallows_its_own_failure(
-    unreachable_index: _UnreachableIndex,
+    unreachable_index: DiscoveryService,
 ) -> None:
     await list_organisms(SITE)
+    started = unreachable_index.tasks.running
 
-    assert [task.get_name() for task in unreachable_index.spawned] == [
-        f"index-sync-{SITE}"
-    ]
-    assert await asyncio.gather(*unreachable_index.spawned) == [None]
+    with capture_logs() as logs:
+        await unreachable_index.tasks.settle()
+
+    assert started == 1
+    assert [log for log in logs if log["log_level"] == "error"] == []
 
 
 async def test_the_catalog_still_offers_the_index_it_could_not_sync(
-    unreachable_index: _UnreachableIndex,
+    unreachable_index: DiscoveryService,
 ) -> None:
     await list_organisms(SITE)
-    catalog = await unreachable_index.service.get_catalog(SITE)
+    catalog = await unreachable_index.get_catalog(SITE)
 
     index = catalog.get_semantic_index()
     assert index is not None
@@ -182,7 +164,7 @@ async def test_the_catalog_still_offers_the_index_it_could_not_sync(
 
 
 async def test_a_store_that_refuses_this_process_does_not_reach_the_gene_search(
-    unreachable_index: _UnreachableIndex, monkeypatch: pytest.MonkeyPatch
+    unreachable_index: DiscoveryService, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A Postgres refusal is an ``asyncpg`` error, and no relation of OSError."""
 
@@ -196,4 +178,6 @@ async def test_a_store_that_refuses_this_process_does_not_reach_the_gene_search(
     monkeypatch.setattr(record_manager, "embedding_session", refused)
 
     assert await list_organisms(SITE) == SITE_ORGANISMS
-    assert await asyncio.gather(*unreachable_index.spawned) == [None]
+    with capture_logs() as logs:
+        await unreachable_index.tasks.settle()
+    assert [log for log in logs if log["log_level"] == "error"] == []

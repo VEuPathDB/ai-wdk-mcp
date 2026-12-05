@@ -524,6 +524,7 @@
     "search_for_searches",
     "search_similarity",
     "serves_ortho_taxonomy",
+    "settle_catalog_tasks",
     "shortlist",
     "shortlist_slot",
     "sites_holding_organism",

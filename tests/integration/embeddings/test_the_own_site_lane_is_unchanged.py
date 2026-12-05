@@ -67,7 +67,6 @@ async def _served_catalog(tmp_path: Path) -> DiscoveryService:
         cache_dir=tmp_path,
         budget_bytes=1024 * 1024 * 1024,
         policy=CatalogPolicy(refresh=False, sync=True),
-        spawn=asyncio.create_task,
     )
     catalog = await service.get_catalog("plasmodb")
     started = catalog._index_sync

@@ -1,5 +1,15 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b44: a catalog sync is awaited, never dropped
+
+- `DiscoveryService` owns a `CatalogTasks` (`service.tasks`): it keeps a reference to every
+  background task a catalog load starts (the index sync and the stale-cache refresh), logs a task
+  that ends on an exception, and `settle` awaits every task still running, and each one they
+  start. The `spawn` argument of `DiscoveryService` is removed.
+- `veupathdb_mcp.catalog.settle_catalog_tasks` settles the process's service, if it built one.
+  The served process awaits it at shutdown.
+- `veupathdb-mcp` is 0.9.0b44.
+
 ## 2026-12-05 - 0.9.0b43: a table row keeps its whole key
 
 - `TableRow.key` holds every part of the record's primary key, `project_id` included: the

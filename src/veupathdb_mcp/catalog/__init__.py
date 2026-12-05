@@ -19,7 +19,10 @@ from veupathdb_mcp.catalog.decisions import (
     post_decision,
     use_decisions_transport,
 )
-from veupathdb_mcp.catalog.discovery_service import get_discovery_service
+from veupathdb_mcp.catalog.discovery_service import (
+    get_discovery_service,
+    settle_catalog_tasks,
+)
 from veupathdb_mcp.catalog.eda_backed import (
     COMPUTE_QUERY,
     EDA_ANALYSIS_SPEC_PARAM,
@@ -415,6 +418,7 @@ __all__ = [
     "search_for_searches",
     "search_similarity",
     "serves_ortho_taxonomy",
+    "settle_catalog_tasks",
     "shortlist",
     "shortlist_slot",
     "sites_holding_organism",

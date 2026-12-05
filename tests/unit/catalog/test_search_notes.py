@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -107,7 +106,6 @@ def orthomcl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> DiscoveryServic
         cache_dir=tmp_path,
         budget_bytes=1 << 30,
         policy=CatalogPolicy(refresh=False, sync=False),
-        spawn=asyncio.create_task,
     )
 
 

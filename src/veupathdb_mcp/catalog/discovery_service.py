@@ -2,8 +2,9 @@
 
 import asyncio
 import threading
+from collections.abc import Coroutine
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from cachetools import LRUCache
 from veupathdb import get_logger
@@ -14,7 +15,6 @@ from veupathdb.wdk import WDKRecordType, WDKSearch, WDKSearchResponse, get_site_
 from veupathdb_mcp.catalog.discovery import (
     CatalogPolicy,
     SearchCatalog,
-    TaskSpawner,
 )
 from veupathdb_mcp.locks import KeyedLock
 from veupathdb_mcp.settings import get_mcp_settings
@@ -34,6 +34,44 @@ class ReadinessSink(Protocol):
     def mark_catalog_failed(self, site_id: str, error: str) -> None: ...
 
 
+class CatalogTasks:
+    def __init__(self) -> None:
+        self._running: set[asyncio.Task[None]] = set()
+
+    @property
+    def running(self) -> int:
+        return len(self._running)
+
+    def spawn(
+        self, coro: Coroutine[Any, Any, None], /, *, name: str | None = None
+    ) -> asyncio.Task[None]:
+        task = asyncio.create_task(coro, name=name)
+        self._running.add(task)
+        task.add_done_callback(self._ended)
+        return task
+
+    def _ended(self, task: asyncio.Task[None]) -> None:
+        self._running.discard(task)
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            logger.error(
+                "A catalog background task failed",
+                task=task.get_name(),
+                exc_info=error,
+            )
+
+    async def settle(self) -> None:
+        loop = asyncio.get_running_loop()
+        while True:
+            self._running = {t for t in self._running if not t.get_loop().is_closed()}
+            here = [t for t in self._running if t.get_loop() is loop]
+            if not here:
+                return
+            await asyncio.gather(*here, return_exceptions=True)
+
+
 class DiscoveryService:
     """Service for discovering and caching site metadata.
 
@@ -48,11 +86,10 @@ class DiscoveryService:
         cache_dir: Path,
         budget_bytes: int,
         policy: CatalogPolicy,
-        spawn: TaskSpawner,
     ) -> None:
         self._cache_dir = cache_dir
         self._policy = policy
-        self._spawn = spawn
+        self.tasks = CatalogTasks()
         self._catalogs: LRUCache[str, SearchCatalog] = LRUCache(
             maxsize=budget_bytes, getsizeof=lambda catalog: catalog.memory_bytes
         )
@@ -77,7 +114,7 @@ class DiscoveryService:
                 site_id,
                 cache_dir=self._cache_dir,
                 policy=self._policy,
-                spawn=self._spawn,
+                spawn=self.tasks.spawn,
             )
             await catalog.load(get_site_router().get_client(site_id))
             self._hold(site_id, catalog)
@@ -185,7 +222,6 @@ def _configured_service() -> DiscoveryService:
             refresh=settings.catalog_refresh_enabled,
             sync=settings.embedding_index_sync_enabled,
         ),
-        spawn=asyncio.create_task,
     )
 
 
@@ -197,3 +233,9 @@ def get_discovery_service() -> DiscoveryService:
         if "v" not in _discovery_holder:
             _discovery_holder["v"] = _configured_service()
         return _discovery_holder["v"]
+
+
+async def settle_catalog_tasks() -> None:
+    held = _discovery_holder.get("v")
+    if held is not None:
+        await held.tasks.settle()

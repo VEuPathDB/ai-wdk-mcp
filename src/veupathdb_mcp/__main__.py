@@ -21,6 +21,7 @@ from starlette.routing import Mount, Route
 from veupathdb.wdk import close_all_clients
 
 from veupathdb_mcp import __version__
+from veupathdb_mcp.catalog import settle_catalog_tasks
 from veupathdb_mcp.embeddings import get_embedding_settings
 from veupathdb_mcp.logging_setup import setup_logging
 from veupathdb_mcp.metadata import (
@@ -85,6 +86,7 @@ def build_app() -> Starlette:
         strategy_line = _strategy_line(database_url) if database_url else None
         async with mcp_app.lifespan(mcp_app):
             yield
+        await settle_catalog_tasks()
         await close_all_clients()
         if line is not None:
             await line.dispose()
