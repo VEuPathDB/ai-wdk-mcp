@@ -1,6 +1,21 @@
 # Knowledge log
 
-## 2026-12-05 - unreleased: the WDK server's port is a setting
+## 2026-12-05 - 0.9.0b45: a taxon name reads every rank it names
+
+- A name in a phyletic pattern set reads as the union of the clades, the genome, the species
+  and the genus it names (`phyletic_pattern._taxon_codes`). A genome labelled with a bare
+  species name no longer hides the strains of its species; a genome's full label still names
+  that genome.
+- `veupathdb-mcp` is 0.9.0b45.
+
+## 2026-12-05 - 0.9.0b45: one genome read per site for every organism name
+
+- `sites_holding_organisms(organisms, budget_seconds=...)` replaces `sites_holding_organism`: it
+  reads each component site's genome list once, inside the budget, matches every name against
+  it and answers each name with its own `OrganismHolders`. A site that did not answer is in
+  every answer's `unanswered`. The reads stay one per site however many names a host passes.
+
+## 2026-12-05 - 0.9.0b45: the WDK server's port is a setting
 
 - `McpSettings.wdk_mcp_port` (`WDK_MCP_PORT`, default 8100) is the port `python -m veupathdb_mcp`
   listens on, so a host's test tier can serve one process per worker. The research server keeps 8110.

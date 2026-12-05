@@ -208,7 +208,9 @@ async def test_the_store_reads_of_experiment_cards_stay_in_process() -> None:
     tools = await _list_tools()
 
     assert [
-        name for name in ("sites_publishing", "sites_holding_organism") if name in tools
+        name
+        for name in ("sites_publishing", "sites_holding_organisms")
+        if name in tools
     ] == []
 
 

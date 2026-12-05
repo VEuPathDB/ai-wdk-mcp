@@ -43,30 +43,37 @@ async def _genomes(site_id: str, budget_seconds: float) -> list[str] | None:
         return None
 
 
-async def sites_holding_organism(
-    organism: str, *, budget_seconds: float
-) -> OrganismHolders:
-    """The component sites whose genomes name this organism or one of its strains.
+async def sites_holding_organisms(
+    organisms: Sequence[str], *, budget_seconds: float
+) -> dict[str, OrganismHolders]:
+    """The component sites whose genomes name each organism or one of its strains.
 
-    A site that fails or does not answer inside ``budget_seconds`` is named in
-    ``unanswered`` and leaves the others' answer whole.
+    Each site's genome list is read once, inside ``budget_seconds``, and every name
+    is matched against it. A site that fails or does not answer is named in each
+    answer's ``unanswered`` and leaves the other sites' answers whole.
     """
-    wanted = " ".join(organism.split()).casefold()
-    if not wanted:
-        return OrganismHolders()
+    wanted = {name: " ".join(name.split()).casefold() for name in organisms}
+    if not any(wanted.values()):
+        return {name: OrganismHolders() for name in wanted}
     sites = sorted(
         site.id for site in get_site_router().list_sites() if not site.is_portal
     )
     genomes = await asyncio.gather(*(_genomes(site, budget_seconds) for site in sites))
     read = list(zip(sites, genomes, strict=True))
-    return OrganismHolders(
-        sites=[
-            site
-            for site, held in read
-            if held is not None and any(_names(genome, wanted) for genome in held)
-        ],
-        unanswered=[site for site, held in read if held is None],
-    )
+    unanswered = [site for site, held in read if held is None]
+    return {
+        name: OrganismHolders(
+            sites=[
+                site
+                for site, held in read
+                if held is not None and any(_names(genome, folded) for genome in held)
+            ],
+            unanswered=unanswered,
+        )
+        if folded
+        else OrganismHolders()
+        for name, folded in wanted.items()
+    }
 
 
 async def list_organisms(site_id: str) -> list[str]:

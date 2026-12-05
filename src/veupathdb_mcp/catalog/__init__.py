@@ -68,7 +68,7 @@ from veupathdb_mcp.catalog.organisms import (
     list_organisms,
     organism_parameter,
     organism_parameter_of,
-    sites_holding_organism,
+    sites_holding_organisms,
 )
 from veupathdb_mcp.catalog.overview_formatting import (
     SearchOverviewResult,
@@ -421,7 +421,7 @@ __all__ = [
     "settle_catalog_tasks",
     "shortlist",
     "shortlist_slot",
-    "sites_holding_organism",
+    "sites_holding_organisms",
     "sites_publishing",
     "study_assay",
     "study_organisms",
