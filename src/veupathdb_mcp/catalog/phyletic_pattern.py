@@ -5,7 +5,7 @@ from fractions import Fraction
 from typing import Annotated, Literal, Self
 
 from pydantic import ConfigDict, Field, model_validator
-from veupathdb.domain.parameters import PHYLETIC_ROOT_CODE, PhyleticTree
+from veupathdb.domain.parameters import PHYLETIC_ROOT_CODE, PhyleticTree, species_of
 from veupathdb.model import CamelModel
 
 from veupathdb_mcp.catalog.phyletic_logic import (
@@ -32,7 +32,11 @@ MAX_PATTERN_TERMS = 128
 
 _CODES = Field(
     min_length=1,
-    description="Clade or genome codes the phyletic tree carries, read together.",
+    description=(
+        "Clade or genome codes, or names the site's taxonomy holds: a clade, a "
+        "genus, a species or a genome. A genus or species stands for every genome "
+        "under it. The entries are read together."
+    ),
 )
 
 
@@ -57,27 +61,88 @@ def _listed(codes: list[str]) -> str:
     return f"{shown} and {rest} more" if rest > 0 else shown
 
 
-def _named(tree: PhyleticTree, codes: list[str]) -> frozenset[str]:
-    unknown = sorted(set(codes) - tree.codes() - {PHYLETIC_ROOT_CODE})
+def _genome_name(label: str) -> str:
+    return label.casefold()
+
+
+def _species_name(label: str) -> str:
+    return species_of(label).casefold()
+
+
+def _genus_name(label: str) -> str:
+    return species_of(label).split()[0].casefold()
+
+
+_GENOME_RANKS = (_genome_name, _species_name, _genus_name)
+
+
+def _taxon_codes(tree: PhyleticTree, entry: str) -> list[str]:
+    if entry in tree.codes() or entry == PHYLETIC_ROOT_CODE:
+        return [entry]
+    name = entry.strip().casefold()
+    nodes = list(tree.nodes())
+    clades = [
+        node.code for node in nodes if node.clade and node.label.casefold() == name
+    ]
+    if clades:
+        return clades
+    genomes = [node for node in nodes if not node.clade]
+    for rank in _GENOME_RANKS:
+        found = [node.code for node in genomes if rank(node.label) == name]
+        if found:
+            return found
+    return []
+
+
+def _codes_of(tree: PhyleticTree, entries: list[str]) -> list[str]:
+    read = {entry: _taxon_codes(tree, entry) for entry in entries}
+    unknown = [entry for entry, codes in read.items() if not codes]
     if unknown:
-        refuse(f"These codes are not in the site's taxonomy: {unknown}.")
-    held = frozenset(tree.genomes_under(codes))
-    if not held:
-        refuse(f"{codes} holds no genome.")
-    return held
+        refuse(
+            f"These are neither codes nor names in the site's taxonomy: {unknown}. "
+            "A name is a clade, a genus, a species or a genome as the taxonomy "
+            "labels it."
+        )
+    return [code for codes in read.values() for code in codes]
 
 
-class CodeSet(CamelModel):
+def _named(
+    tree: PhyleticTree, codes: list[str], excluding: list[str] | None = None
+) -> frozenset[str]:
+    held = frozenset(tree.genomes_under(_codes_of(tree, codes)))
+    left_out = frozenset(tree.genomes_under(_codes_of(tree, excluding or [])))
+    kept = held - left_out
+    if not kept:
+        refuse(f"{_outlined(codes, excluding or [])} holds no genome.")
+    return kept
+
+
+def _outlined(codes: list[str], excluding: list[str]) -> str:
+    named = _listed(codes)
+    return f"{named} except {_listed(excluding)}" if excluding else named
+
+
+class _NamedSet(CamelModel):
     model_config = ConfigDict(frozen=True)
 
-    kind: Literal["codes"]
     codes: list[str] = _CODES
+    excluding: list[str] = Field(
+        default_factory=list,
+        description="Codes or names, read as codes are, whose genomes the set leaves out.",
+    )
 
-    def outline(self) -> str:
-        return _listed(self.codes)
+    def named(self) -> str:
+        return _outlined(self.codes, self.excluding)
 
     def genomes(self, tree: PhyleticTree) -> frozenset[str]:
-        return _named(tree, self.codes)
+        return _named(tree, self.codes, self.excluding)
+
+
+class CodeSet(_NamedSet):
+    kind: Literal["codes"]
+
+    def outline(self) -> str:
+        return self.named()
 
     def parts(self, tree: PhyleticTree) -> list[frozenset[str]]:
         return [self.genomes(tree)]
@@ -103,31 +168,25 @@ class AllExcept(CamelModel):
         return [self.genomes(tree)]
 
 
-class EachSpeciesOf(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
+class EachSpeciesOf(_NamedSet):
     kind: Literal["each_species_of"]
-    codes: list[str] = _CODES
 
     def outline(self) -> str:
-        return f"each species of {_listed(self.codes)}"
+        return f"each species of {self.named()}"
 
     def parts(self, tree: PhyleticTree) -> list[frozenset[str]]:
-        _named(tree, self.codes)
-        return [frozenset(group.genomes) for group in tree.species_groups(self.codes)]
+        held = sorted(self.genomes(tree))
+        return [frozenset(group.genomes) for group in tree.species_groups(held)]
 
 
-class EachGenomeOf(CamelModel):
-    model_config = ConfigDict(frozen=True)
-
+class EachGenomeOf(_NamedSet):
     kind: Literal["each_genome_of"]
-    codes: list[str] = _CODES
 
     def outline(self) -> str:
-        return f"each genome of {_listed(self.codes)}"
+        return f"each genome of {self.named()}"
 
     def parts(self, tree: PhyleticTree) -> list[frozenset[str]]:
-        return [frozenset({genome}) for genome in sorted(_named(tree, self.codes))]
+        return [frozenset({genome}) for genome in sorted(self.genomes(tree))]
 
 
 type GenomeSet = Annotated[CodeSet | AllExcept, Field(discriminator="kind")]

@@ -1,5 +1,16 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b39: a pattern set names a taxon
+
+- An entry of a phyletic pattern set is a code or a name: a clade, a genus, a species or a
+  genome as OrthoMCL's taxonomy labels it. A genus or species reads to every genome under it,
+  never capped.
+- `codes`, `each_species_of` and `each_genome_of` take `excluding`, the codes or names whose
+  genomes the set leaves out. A set left with no genome is refused.
+- Every set kind has `genomes(tree)`, so a host reads a set's genomes by the same rule the
+  expression is written by.
+- `veupathdb-mcp` is 0.9.0b39.
+
 ## 2026-12-04 - 0.9.0b38: takes veupathdb-py 0.9.0b31
 
 - veupathdb-py 0.9.0b31 exports `veupathdb.wdk.shown_name_of`, the rule
