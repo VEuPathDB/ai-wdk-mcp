@@ -35,12 +35,13 @@ class ExperimentEntry:
     dataset_id: str
     text: str
     card: JSONObject
+    ranked: bool = True
 
 
 async def sync_experiments(
     site_id: str, entries: Sequence[ExperimentEntry]
 ) -> SyncReport:
-    """Make the site's cards and its index hold exactly these datasets.
+    """Make the site's cards hold exactly these datasets, and its index the ranked ones.
 
     An empty list writes nothing, so a report that did not answer keeps the cards.
     """
@@ -70,7 +71,11 @@ async def sync_experiments(
         await session.commit()
     return await sync_index(
         experiment_index_id(site_id),
-        [IndexEntry(entry_id=entry.dataset_id, text=entry.text) for entry in entries],
+        [
+            IndexEntry(entry_id=entry.dataset_id, text=entry.text)
+            for entry in entries
+            if entry.ranked
+        ],
     )
 
 

@@ -14,6 +14,7 @@ from veupathdb_mcp.embeddings.semantic_index import strip_markup
 SUMMARY_LIMIT = 600
 LINE_LIMIT = 160
 ORGANISM_SEPARATOR = "; "
+REFERENCE_ASSAYS = frozenset({"Genomes", "Genomes and Annotation", "genome"})
 
 _BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _ELLIPSIS = "..."
@@ -87,4 +88,5 @@ class ExperimentCard(CamelModel):
             dataset_id=self.dataset_id,
             text=self.index_text(),
             card=self.model_dump(mode="json", by_alias=True),
+            ranked=self.assay not in REFERENCE_ASSAYS,
         )

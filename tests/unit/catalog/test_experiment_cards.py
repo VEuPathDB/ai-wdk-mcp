@@ -301,3 +301,21 @@ async def test_a_site_that_lists_no_dataset_record_type_is_asked_for_none() -> N
     cards = await load_dataset_metadata(site, "orthomcl", _ORTHOMCL_TYPES)
 
     assert (cards, site.posted) == ([], [])
+
+
+@pytest.mark.skipif(
+    needs_qa_recording(TEST_ROOT / "unit/catalog/fixtures/plasmodb_all_datasets.json"),
+    reason=NEEDS_QA_RECORDING,
+)
+def test_only_a_measured_dataset_is_ranked_as_an_experiment(
+    plasmodb: list[ExperimentCard],
+) -> None:
+    ranked = {card.assay: card.index_entry().ranked for card in plasmodb}
+
+    assert (
+        ranked["Genomes"],
+        ranked["Genomes and Annotation"],
+        ranked["RNASeq"],
+        ranked["Protein targeting and localization"],
+    ) == (False, False, True, True)
+    assert _named(plasmodb, "Gene ID Mapping File").index_entry().ranked is False

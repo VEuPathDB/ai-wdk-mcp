@@ -202,6 +202,18 @@ async def test_each_dataset_names_the_component_sites_that_publish_it(
     }
 
 
+async def test_a_genome_is_read_by_its_site_but_never_ranked(db: None) -> None:
+    del db
+    genome = _card("plasmodb", "DS_g1").model_copy(update={"assay": "Genomes"})
+    await _sync(genome, _card("cryptodb", "DS_c1"))
+
+    matches = await rank_experiments_elsewhere("toxodb", _QUERY)
+
+    assert [match.card.site_id for match in matches] == ["cryptodb"]
+    assert await index_size(experiment_index_id("plasmodb")) == 0
+    assert await read_experiment("plasmodb", "DS_g1") == genome
+
+
 async def test_no_dataset_asks_nothing_of_the_store(db: None) -> None:
     del db
 

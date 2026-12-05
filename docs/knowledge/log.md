@@ -1,5 +1,12 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b49: a genome dataset is not ranked as an experiment
+
+- `ExperimentCard.index_entry` marks a card of a reference category (`REFERENCE_ASSAYS`:
+  `Genomes`, `Genomes and Annotation`, `genome`) as not ranked, and `sync_experiments` stores
+  every card but indexes only the ranked ones. A genome dataset's index text is mostly organism
+  names, so it matched any request that named organisms. Its card stays readable by id.
+
 ## 2026-12-05 - 0.9.0b48: a left-out required value names its default, a clade means every genome
 
 - `validate_parameters` refuses a statement that leaves out a visible required parameter whose
