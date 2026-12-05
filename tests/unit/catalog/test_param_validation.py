@@ -150,6 +150,46 @@ class TestNothingLooksAtTheValuesWhenNobodyJudgedThem:
         assert set(result.params) == {"organism"}
 
 
+class TestARequiredValueLeftOutIsRefusedWithItsDefault:
+    async def test_a_visible_required_param_left_out_is_refused_naming_its_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        version = WDKEnumParam.model_validate(
+            {
+                "type": "single-pick-vocabulary",
+                "name": "signalp_version",
+                "display_name": "Version",
+                "vocabulary": [["SignalP-6.0", "SignalP-6.0", None]],
+                "allow_empty_value": False,
+                "initial_display_value": "SignalP-6.0",
+            }
+        )
+        organism = _enum_param("organism", vocab=[["Pf3D7", "P. falciparum 3D7", None]])
+        _serve(
+            monkeypatch,
+            wdk_search_response(
+                "GenesWithSignalPeptide",
+                [organism, cast("WDKParameter", version)],
+                level="NONE",
+                is_valid=False,
+            ),
+            no_dependent_refresh,
+        )
+
+        with pytest.raises(ValidationError) as refused:
+            await param_validation.validate_parameters(
+                SearchContext("plasmodb", "transcript", "GenesWithSignalPeptide"),
+                stated={"organism": SinglePickValue(value="Pf3D7")},
+                callbacks=validation_callbacks(),
+                about=None,
+            )
+
+        assert refused.value.detail == (
+            "signalp_version (Version) is required and was left out. "
+            "The site's form starts it at 'SignalP-6.0'; state the value you mean."
+        )
+
+
 _EMPTY_MESSAGE = "Cannot be empty."
 _REGEX_MESSAGE = (
     "'10,000' is invalid (it might contain illegal characters). It must match "

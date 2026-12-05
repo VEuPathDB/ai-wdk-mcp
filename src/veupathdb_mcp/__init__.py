@@ -17,7 +17,7 @@ from veupathdb_mcp.tool_meta import (
     Share,
 )
 
-__version__ = "0.9.0b47"
+__version__ = "0.9.0b48"
 
 __all__ = [
     "MAX_CALL_SECONDS_META_KEY",

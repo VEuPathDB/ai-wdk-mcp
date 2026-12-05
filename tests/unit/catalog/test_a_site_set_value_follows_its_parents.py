@@ -4,7 +4,7 @@ import pytest
 from pydantic import TypeAdapter
 from tests._support.filter_reads import FilterReadsDouble
 from tests._support.param_infos import param_infos
-from tests._support.recorded_searches import recorded_search
+from tests._support.recorded_searches import recorded_search, stated_at_its_form
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import (
     FilterStatementError,
@@ -123,7 +123,9 @@ async def test_a_site_set_dependent_is_sent_at_the_value_read_under_its_parent(
 
     validated = await validate_parameters(
         CTX,
-        stated={"organismSinglePick": MultiPickValue(values=[VIVAX])},
+        stated=stated_at_its_form(
+            _published(), {"organismSinglePick": MultiPickValue(values=[VIVAX])}
+        ),
         callbacks=validation_callbacks(),
         about=None,
     )

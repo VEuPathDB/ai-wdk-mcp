@@ -54,6 +54,27 @@ def unreadable_search_error(
     )
 
 
+class LeftOut(CamelModel):
+    """A required parameter the caller left out, and the value the site's form starts it at."""
+
+    name: str
+    shown: str
+    default: str
+
+
+def left_out_error(left_out: list[LeftOut]) -> ValidationError:
+    """WDK creates a step with no fill, so each left-out value is named with its default."""
+    return ValidationError(
+        title="Required parameter left out",
+        detail=" ".join(
+            f"{each.name} ({each.shown}) is required and was left out. The site's "
+            f"form starts it at {each.default!r}; state the value you mean."
+            for each in left_out
+        ),
+        errors=[{"context": {"leftOut": [each.name for each in left_out]}}],
+    )
+
+
 def wdk_rejection_error(validation: StepValidation) -> ValidationError:
     """WDK judged the caller's values while answering and refused them."""
     return ValidationError(

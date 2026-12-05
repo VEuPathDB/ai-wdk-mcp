@@ -57,9 +57,13 @@ _EXAMPLE_PROMPT = re.compile(r"\(example:.*\)", re.IGNORECASE | re.DOTALL)
 
 PHYLETIC_LISTS_FORM = (
     "included_species and excluded_species each take one string of species or "
-    "clade codes or labels from the phyletic tree, separated by commas; a clade "
-    "selects all of its species; profile_pattern is derived from them and is never "
-    "written."
+    "clade codes or labels from the phyletic tree, separated by commas. A clade in "
+    "included_species keeps a gene only when its ortholog group holds a protein of "
+    "every genome under the clade, and a clade in excluded_species keeps a gene only "
+    "when its group holds a protein of none of them. No ortholog in any genome of a "
+    "clade is the clade in excluded_species. No one pattern states an ortholog in at "
+    "least one genome of a clade. profile_pattern is derived from these two "
+    "parameters and is never written."
 )
 
 

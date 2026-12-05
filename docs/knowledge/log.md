@@ -1,5 +1,22 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b48: a left-out required value names its default, a clade means every genome
+
+- `validate_parameters` refuses a statement that leaves out a visible required parameter whose
+  search publishes a non-empty `initialDisplayValue`, and names each with that value
+  (`max_tm (...) is required and was left out. The site's form starts it at '99'; state the
+  value you mean.`). WDK fills a default only when it shows the form
+  (`QuestionService.getDisplayableAnswerSpec`, `FillStrategy.FILL_PARAM_IF_MISSING`); it creates
+  and runs a step under `FillStrategy.NO_FILL` (`AnswerSpecBuilder.build`), where an empty
+  required value is `Cannot be empty.` (`Param.handleEmptyValueCases`). A published value can be
+  an example (`GenesByText` `text_expression='*reductase'` on QA), so the host never sends one
+  the caller did not state. Site-set (hidden or read-only) parameters are still filled.
+- `PHYLETIC_LISTS_FORM`, the one string the phyletic sheet help, the profile pattern help and
+  the lookup hint read, states that a clade in `included_species` keeps a gene whose ortholog
+  group holds a protein of every genome under the clade, in `excluded_species` of none, and
+  that no one pattern states "in at least one genome of a clade" (veupathdb-py WDK-SITE-011).
+- `veupathdb-mcp` is 0.9.0b48, on `veupathdb-py` 0.9.0b34.
+
 ## 2026-12-05 - 0.9.0b47: a lookup keeps its limit, a missing search says so once
 
 - `search_for_searches` returns at most `limit` searches: a Decisions pick the ranking does not

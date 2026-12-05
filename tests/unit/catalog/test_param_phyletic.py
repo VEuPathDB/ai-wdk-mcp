@@ -375,6 +375,20 @@ class TestEveryPhyleticStringSaysThePatternIsDerived:
             "or clade codes or labels from the phyletic tree, separated by commas"
         ) in PHYLETIC_LISTS_FORM
 
+    def test_the_form_states_a_clade_as_each_genome_under_it(self) -> None:
+        assert (
+            "A clade in included_species keeps a gene only when its ortholog group "
+            "holds a protein of every genome under the clade, and a clade in "
+            "excluded_species keeps a gene only when its group holds a protein of "
+            "none of them."
+        ) in PHYLETIC_LISTS_FORM
+
+    def test_the_form_states_what_no_one_pattern_states(self) -> None:
+        assert (
+            "No ortholog in any genome of a clade is the clade in excluded_species. "
+            "No one pattern states an ortholog in at least one genome of a clade."
+        ) in PHYLETIC_LISTS_FORM
+
 
 def _recorded_tree() -> PhyleticTree:
     tree = ortho_taxonomy_of(

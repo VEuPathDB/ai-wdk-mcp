@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from tests._support.recorded_searches import recorded_search
+from tests._support.recorded_searches import recorded_search, stated_at_its_form
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import to_wire
 from veupathdb.testing import NEEDS_QA_RECORDING, needs_qa_recording
@@ -69,9 +69,14 @@ async def test_the_values_sent_for_a_search_carry_each_hidden_default(
     )
 
     validated = await validate_parameters(
-        CTX, stated={}, callbacks=validation_callbacks(), about=None
+        CTX,
+        stated=stated_at_its_form(_published(), {}),
+        callbacks=validation_callbacks(),
+        about=None,
     )
 
     assert {name: to_wire(validated.params[name]) for name in DEFAULTS} == DEFAULTS
-    assert site.contexts == [DEFAULTS]
+    assert [{name: sent[name] for name in DEFAULTS} for sent in site.contexts] == [
+        DEFAULTS
+    ]
     assert set(DEFAULTS) <= set(validated.substituted)

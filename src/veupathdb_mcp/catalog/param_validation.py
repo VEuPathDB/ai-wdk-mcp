@@ -17,10 +17,12 @@ from veupathdb.domain.parameters import (
     ParamValue,
     PhyleticExpression,
     StringValue,
+    as_param_kind,
     canonical_census_pattern,
     check_expression,
     fill_site_set_defaults,
     filled_site_set_defaults,
+    from_wire,
     shown_stated,
     to_decoded_map,
 )
@@ -56,8 +58,10 @@ from veupathdb_mcp.catalog.wdk_substitution import substituted_params
 from veupathdb_mcp.tool_errors import ToolErrorPayload
 
 from ._param_validation_errors import (
+    LeftOut,
     collect_available_search_names,
     find_search_record_type_hint,
+    left_out_error,
     unknown_search_error,
     unreadable_search_error,
     wdk_rejection_error,
@@ -446,6 +450,9 @@ async def validate_parameters(
         response.search_data.parameters or [],
         about,
     )
+    left_out = _left_out_with_a_default(response, param_spec_map, {**held, **canonical})
+    if left_out:
+        raise left_out_error(left_out)
 
     # A tree param counts only its leaves, so a branch selection scores zero
     # until it is expanded. WDK must judge what will be sent, not what arrived.
@@ -511,6 +518,24 @@ async def validate_parameters(
         record_class=resolved_record_type,
         substituted=substituted,
     )
+
+
+def _left_out_with_a_default(
+    response: WDKSearchResponse,
+    param_spec_map: Mapping[str, ParamSpecNormalized],
+    values: Mapping[str, ParamValue],
+) -> list[LeftOut]:
+    return [
+        LeftOut(name=spec.name, shown=param.display_name, default=default)
+        for param in response.search_data.parameters or []
+        if (spec := param_spec_map.get(param.name)) is not None
+        and spec.required
+        and spec.bindable
+        and spec.name not in values
+        and (default := spec.initial_display_value)
+        and from_wire(as_param_kind(spec.param_type), default).to_decoded()
+        not in ([], {})
+    ]
 
 
 async def _refresh_dependent_vocabularies(
