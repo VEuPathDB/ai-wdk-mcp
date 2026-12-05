@@ -99,8 +99,10 @@ def with_decision_picks(
     ranked: list[SearchMatch],
     scored: Sequence[tuple[float, SearchMatch]],
     picks: dict[str, float],
+    limit: int,
 ) -> list[SearchMatch]:
-    """The ranking as it stands, each pick marked, and the picks it lacks after it."""
+    """The ranking as it stands, each pick marked, and the picks it lacks after it,
+    at most ``limit`` in all; a pick takes the place of the lowest ranked search."""
     shown = {match.name for match in ranked}
     marked = [
         replace(match, decision_probability=picks[match.name])
@@ -114,4 +116,5 @@ def with_decision_picks(
         for name, probability in sorted(picks.items(), key=lambda p: -p[1])
         if name not in shown and name in entries
     ]
-    return marked + added
+    shown_picks = added[:limit]
+    return marked[: limit - len(shown_picks)] + shown_picks

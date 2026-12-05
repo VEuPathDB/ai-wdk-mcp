@@ -1,5 +1,13 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b47: a lookup keeps its limit, a missing search says so once
+
+- `search_for_searches` returns at most `limit` searches: a Decisions pick the ranking does not
+  hold takes the place of the lowest ranked search (`with_decision_picks`).
+- A search no record type lists is refused as "Search not found: <site> lists no search <name>
+  under <record type>.", so the title is not repeated in the detail.
+- `veupathdb-mcp` is 0.9.0b47.
+
 ## 2026-12-05 - 0.9.0b46: record fields read the record type's attribute list
 
 - When a parameter read fails on a component site and its retry on the portal fails too, the

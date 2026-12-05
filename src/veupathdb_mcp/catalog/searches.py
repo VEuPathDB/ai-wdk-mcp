@@ -254,7 +254,7 @@ async def search_for_searches(
         if len(result) >= limit:
             break
 
-    return with_decision_picks(result, scored, picks)
+    return with_decision_picks(result, scored, picks, limit)
 
 
 async def read_search_definition(

@@ -25,7 +25,8 @@ warning. When `decide` answers None, the read returns what it returned before.
   a chunk with probability at least `MIN_PICK_PROBABILITY` (0.01). The lexical, site
   and semantic ranking stays as it was. A pick inside the ranking gets
   `decision_probability`. The picks the ranking does not hold come after it, by
-  probability, with no `relevance`. `keywords` and `category` travel as one
+  probability, with no `relevance`. The read returns at most `limit` searches: a pick the
+  ranking does not hold takes the place of the lowest ranked one. `keywords` and `category` travel as one
   `SearchNarrowing`.
 
 The read holds no rule for a term, a search or a site. A vocabulary refusal asks the

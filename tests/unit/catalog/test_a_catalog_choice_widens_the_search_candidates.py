@@ -124,6 +124,19 @@ class TestWhatTheRankingReturns:
         assert by_name["GenesByText"]["relevance"] == 1.0
         assert "decisionProbability" not in by_name["GenesByText"]
 
+    async def test_a_pick_takes_the_last_place_the_limit_leaves(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _rank_text_first(monkeypatch)
+        _reach_the_service(monkeypatch)
+        with respx.mock() as router:
+            router.post(DECISIONS_URL).respond(json=_recorded()["response"])
+            result = await searches.search_for_searches(
+                "plasmodb", "transcript", CATALOG_QUERY, about=_ABOUT, limit=2
+            )
+
+        assert [m.name for m in result] == ["GenesByText", "GenesByInterproDomain"]
+
     async def test_a_service_failure_leaves_the_ranking_as_it_stands(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
