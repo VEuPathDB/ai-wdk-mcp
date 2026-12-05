@@ -10,9 +10,10 @@ status: stable
 
 An entry of `codes` (and of the new `excluding`) on `codes`, `each_species_of` and
 `each_genome_of`, and an entry of `all_except`, is a code or a name. A code the taxonomy
-holds is read as before. Any other entry is a name, read in this order: a clade whose label
-it is (the clade's code), a genome whose label it is, the genomes whose species is it, the
-genomes whose genus is it. The species is `veupathdb.domain.parameters.species_of` of the
+holds is read as before. Any other entry is a name, read as every taxon it names: the
+clades whose label it is, the genome whose label it is, the genomes whose species is it and
+the genomes whose genus is it. A species name so covers a genome labelled with the bare
+species name and every strain beside it, and a genome's full label names that genome. The species is `veupathdb.domain.parameters.species_of` of the
 genome's label, the rule `each_species_of` groups by, and the genus is its first word. An
 entry that names nothing is refused with every such entry listed. `excluding` takes the same
 entries and subtracts their genomes; a set left with no genome is refused.

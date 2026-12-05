@@ -5,7 +5,12 @@ from fractions import Fraction
 from typing import Annotated, Literal, Self
 
 from pydantic import ConfigDict, Field, model_validator
-from veupathdb.domain.parameters import PHYLETIC_ROOT_CODE, PhyleticTree, species_of
+from veupathdb.domain.parameters import (
+    PHYLETIC_ROOT_CODE,
+    PhyleticNode,
+    PhyleticTree,
+    species_of,
+)
 from veupathdb.model import CamelModel
 
 from veupathdb_mcp.catalog.phyletic_logic import (
@@ -61,37 +66,19 @@ def _listed(codes: list[str]) -> str:
     return f"{shown} and {rest} more" if rest > 0 else shown
 
 
-def _genome_name(label: str) -> str:
-    return label.casefold()
-
-
-def _species_name(label: str) -> str:
-    return species_of(label).casefold()
-
-
-def _genus_name(label: str) -> str:
-    return species_of(label).split()[0].casefold()
-
-
-_GENOME_RANKS = (_genome_name, _species_name, _genus_name)
+def _names_of(node: PhyleticNode) -> frozenset[str]:
+    if node.clade:
+        return frozenset({node.label.casefold()})
+    species = species_of(node.label)
+    genus = species.split()[0]
+    return frozenset(name.casefold() for name in (node.label, species, genus))
 
 
 def _taxon_codes(tree: PhyleticTree, entry: str) -> list[str]:
     if entry in tree.codes() or entry == PHYLETIC_ROOT_CODE:
         return [entry]
     name = entry.strip().casefold()
-    nodes = list(tree.nodes())
-    clades = [
-        node.code for node in nodes if node.clade and node.label.casefold() == name
-    ]
-    if clades:
-        return clades
-    genomes = [node for node in nodes if not node.clade]
-    for rank in _GENOME_RANKS:
-        found = [node.code for node in genomes if rank(node.label) == name]
-        if found:
-            return found
-    return []
+    return [node.code for node in tree.nodes() if name in _names_of(node)]
 
 
 def _codes_of(tree: PhyleticTree, entries: list[str]) -> list[str]:
