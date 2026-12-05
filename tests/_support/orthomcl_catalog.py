@@ -35,4 +35,4 @@ def genes_by_orthologs() -> WDKSearch:
 
 def build_attributes() -> list[WDKAttributeField]:
     body = load_recorded("record_type_build").json_body()
-    return WDKRecordType.model_validate(body).attributes or []
+    return WDKRecordType.model_validate(body).attributes

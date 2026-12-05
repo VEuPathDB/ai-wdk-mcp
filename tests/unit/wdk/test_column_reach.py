@@ -65,6 +65,32 @@ def test_a_reached_record_type_names_its_recorded_by_value_columns() -> None:
     )
 
 
+def test_a_reached_record_type_sent_as_a_map_names_the_same_columns() -> None:
+    listed = orthomcl_sequence().model_copy(update={"attributes": build_attributes()})
+    mapped = WDKRecordType.model_validate(
+        {
+            "urlSegment": listed.url_segment,
+            "searches": [
+                search.model_dump(by_alias=True, mode="json")
+                for search in listed.searches or []
+            ],
+            "attributesMap": {
+                field.name: field.model_dump(by_alias=True, mode="json")
+                for field in build_attributes()
+            },
+        }
+    )
+
+    assert transforms_from([orthomcl_group(), mapped], "group") == transforms_from(
+        [orthomcl_group(), listed], "group"
+    )
+    assert [
+        column.name
+        for transform in transforms_from([orthomcl_group(), mapped], "group")
+        for column in transform.columns
+    ] == ["primary_key", "build_number"]
+
+
 def test_a_search_back_into_the_same_record_type_reaches_nothing() -> None:
     orthologs = genes_by_orthologs()
     transcripts = WDKRecordType(url_segment="transcript", searches=[orthologs])

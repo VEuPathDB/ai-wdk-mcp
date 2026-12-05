@@ -1,5 +1,15 @@
 # Knowledge log
 
+## 2026-12-05 - 0.9.0b46: record fields read the record type's attribute list
+
+- When a parameter read fails on a component site and its retry on the portal fails too, the
+  error says "retry on VEuPathDB also failed" (`prefer_original_wdk_error`).
+- `shown_columns` and the step and transform columns (`list_step_columns`, `transforms_from`)
+  read `WDKRecordType.attributes` alone: `veupathdb-py` 0.9.0b33 lists a record type's
+  attributes there whether the site sent `attributes` or `attributesMap`.
+- `veupathdb-py` is pinned at 0.9.0b33.
+- `veupathdb-mcp` is 0.9.0b46.
+
 ## 2026-12-05 - 0.9.0b45: a taxon name reads every rank it names
 
 - A name in a phyletic pattern set reads as the union of the clades, the genome, the species

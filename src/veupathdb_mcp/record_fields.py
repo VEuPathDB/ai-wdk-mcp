@@ -39,8 +39,7 @@ def _column(field: WDKAttributeField) -> ColumnInfo:
 
 def shown_columns(record_type: WDKRecordType) -> list[ColumnInfo]:
     """The columns a reader can ask for, in the site's order."""
-    fields = record_type.attributes or list((record_type.attributes_map or {}).values())
-    return [_column(field) for field in fields if field.is_displayable]
+    return [_column(field) for field in record_type.attributes if field.is_displayable]
 
 
 def shown_tables(record_type: WDKRecordType) -> list[TableInfo]:

@@ -148,8 +148,7 @@ async def _step_columns(api: StrategyAPI, step: WDKStep) -> StepColumns:
         record_type=step.record_class_name,
         search_name=step.search_name,
         columns=_merged(
-            record_type.attributes or [],
-            list((record_type.attributes_map or {}).values()),
+            record_type.attributes,
             search.search_data.dynamic_attributes,
         ),
     )
@@ -166,8 +165,7 @@ def transforms_from(
             columns=tuple(
                 column
                 for column in _merged(
-                    reached.attributes or [],
-                    list((reached.attributes_map or {}).values()),
+                    reached.attributes,
                     search.dynamic_attributes,
                 )
                 if column.countable
