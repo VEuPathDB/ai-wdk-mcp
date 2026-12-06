@@ -149,3 +149,16 @@ async def test_the_other_organism_counts_its_own_genes(
     )
 
     assert [r.total_genes_analyzed for r in results] == [1]
+
+
+@pytest.mark.asyncio
+async def test_a_named_organism_is_counted_by_the_term_the_analysis_sends(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _install(monkeypatch)
+
+    results, _ = await EnrichmentService(
+        BackgroundSource(organism="plasmodium vivax p01")
+    ).run_batch(site_id="plasmodb", analysis_types=["pathway"], step_id=7)
+
+    assert [r.total_genes_analyzed for r in results] == [1]

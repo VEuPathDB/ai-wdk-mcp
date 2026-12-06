@@ -82,3 +82,4 @@ class EnrichmentResult(CamelModel):
     total_genes_analyzed: int = 0
     background_size: int = 0
     error: str | None = None
+    refused: bool = False

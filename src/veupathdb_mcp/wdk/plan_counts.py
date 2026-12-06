@@ -39,6 +39,7 @@ from veupathdb_mcp.catalog.searches import (
     make_record_type_resolver,
 )
 from veupathdb_mcp.controls.control_helpers import delete_temp_strategy
+from veupathdb_mcp.wdk.refusal import refused_by_the_site
 
 __all__ = [
     "DEFAULT_PLAN_COUNTS_STRATEGY_NAME",
@@ -90,7 +91,6 @@ _PER_SEARCH_CODES = frozenset(
         VEuPathDBErrorCode.SEARCH_NOT_FOUND,
     }
 )
-_SERVER_ERROR = 500
 
 
 def _answered_about_this_search(error: VEuPathDBError[VEuPathDBErrorCode]) -> bool:
@@ -102,7 +102,7 @@ def _answered_about_this_search(error: VEuPathDBError[VEuPathDBErrorCode]) -> bo
     size.
     """
     if error.code is VEuPathDBErrorCode.WDK_ERROR:
-        return error.status < _SERVER_ERROR
+        return refused_by_the_site(error)
     return error.code in _PER_SEARCH_CODES
 
 

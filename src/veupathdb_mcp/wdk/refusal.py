@@ -12,10 +12,12 @@ from enum import StrEnum
 
 import pydantic
 from pydantic import ConfigDict, Field
+from veupathdb.errors import VEuPathDBError
 from veupathdb.model import CamelModel
 from veupathdb.wdk import BOOLEAN_LEFT_OPERAND_PREFIX, BOOLEAN_RIGHT_OPERAND_PREFIX
 
 _MAX_NESTING = 8
+_SERVER_ERROR = 500
 
 
 # A value outside a parameter's vocabulary is the whole message WDK keys to it.
@@ -171,3 +173,8 @@ def describe_step_refusal(message: str) -> str | None:
     found: list[_RefusedValue] = []
     unread = _collect(bundle, [], found)
     return _sentence(list(dict.fromkeys(found)), unread=unread)
+
+
+def refused_by_the_site[C: StrEnum](error: VEuPathDBError[C]) -> bool:
+    """Whether the site answered the request with a refusal, not a failure."""
+    return error.status < _SERVER_ERROR

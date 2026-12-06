@@ -2,7 +2,9 @@
 endpoints, gene set endpoints, and AI tools alike."""
 
 import asyncio
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, field_validator
 from veupathdb import JSONObject, get_logger, strip_html_tags
@@ -39,7 +41,7 @@ from veupathdb_mcp.wdk.params import (
     extract_default_params,
     extract_vocab_values,
 )
-from veupathdb_mcp.wdk.refusal import describe_step_refusal
+from veupathdb_mcp.wdk.refusal import describe_step_refusal, refused_by_the_site
 
 logger = get_logger(__name__)
 
@@ -49,6 +51,7 @@ _WDK_ENRICHMENT_SEMAPHORE = asyncio.Semaphore(3)
 
 DEFAULT_ENRICHMENT_STRATEGY_NAME = "enrichment analysis"
 
+_INSTANCE_READS_AT_ONCE = 3
 _ORGANISM_COLUMNS = ["gene_source_id", "organism"]
 _EVERY_RECORD = {"offset": 0, "numRecords": -1}
 
@@ -65,6 +68,19 @@ class _GeneOrganism(BaseModel):
     @classmethod
     def _shown_text(cls, value: str) -> str:
         return strip_html_tags(value)
+
+
+@dataclass(frozen=True)
+class _AnalyzedGenes:
+    """The step's gene count, and its genes counted per organism term."""
+
+    step_count: int
+    by_organism: Mapping[str, int]
+
+    def under(self, organism: str | None) -> int:
+        return (
+            self.step_count if organism is None else self.by_organism.get(organism, 0)
+        )
 
 
 class EnrichmentService:
@@ -144,20 +160,46 @@ class EnrichmentService:
             finally:
                 await delete_temp_strategy(api, strategy_id)
 
-    async def _analyzed_genes(self, api: StrategyAPI, step_id: int) -> int:
-        """The genes an analysis tests: the step's, or those of the named organism.
+    async def _analyzed_genes(self, api: StrategyAPI, step_id: int) -> _AnalyzedGenes:
+        """The genes an analysis tests: the step's, or those of the organism it sends.
 
-        The plugins restrict the step's genes to the form's organism
+        The plugins restrict the step's genes to the form's organism term
         (ApiCommonWebsite ``EnrichmentPluginUtil.getOrgSpecificIdSql``).
         """
-        organism = self._background_organism()
-        if organism is None:
-            return await api.get_step_count(step_id)
+        if self._background_organism() is None:
+            return _AnalyzedGenes(await api.get_step_count(step_id), {})
         answer = await api.get_step_records(
             step_id, attributes=_ORGANISM_COLUMNS, pagination=_EVERY_RECORD
         )
-        rows = [_GeneOrganism.model_validate(r.attributes) for r in answer.records]
-        return len({r.gene_source_id for r in rows if r.organism == organism})
+        rows = {
+            (row.organism, row.gene_source_id)
+            for row in (
+                _GeneOrganism.model_validate(r.attributes) for r in answer.records
+            )
+        }
+        return _AnalyzedGenes(0, Counter(organism for organism, _ in rows))
+
+    async def _held_analyses(
+        self, api: StrategyAPI, step_id: int
+    ) -> list[WDKStepAnalysisConfig]:
+        """The step's analyses that read back; one that does not is not reusable."""
+        gate = asyncio.Semaphore(_INSTANCE_READS_AT_ONCE)
+
+        async def read(analysis_id: int) -> WDKStepAnalysisConfig | None:
+            async with gate:
+                try:
+                    return await api.get_step_analysis(step_id, analysis_id)
+                except VEuPathDBError as exc:
+                    logger.warning(
+                        "Step analysis not readable",
+                        analysis_id=analysis_id,
+                        error=str(exc),
+                    )
+                    return None
+
+        listed = await api.list_step_analyses(step_id)
+        read_back = await asyncio.gather(*(read(a.analysis_id) for a in listed))
+        return [held for held in read_back if held is not None]
 
     async def _held_result(
         self,
@@ -186,7 +228,7 @@ class EnrichmentService:
         api: StrategyAPI,
         step_id: int,
         analysis_type: EnrichmentAnalysisType,
-        analyzed_gene_count: int,
+        analyzed: _AnalyzedGenes,
         held: Sequence[WDKStepAnalysisConfig],
     ) -> EnrichmentResult:
         """Run one analysis on a step and parse the result.
@@ -245,10 +287,12 @@ class EnrichmentService:
         # The organism parameter picks the background genome. WDK refuses one
         # that no gene in the result belongs to.
         background_organism = self._background_organism()
+        sent_organism: str | None = None
         if background_organism is not None:
-            analysis_params["organism"] = encode_named_param_value(
-                wdk_params, "organism", background_organism
+            sent_organism = str(
+                encode_named_param_value(wdk_params, "organism", background_organism)
             )
+            analysis_params["organism"] = sent_organism
 
         result = await self._held_result(
             api, step_id, held, wdk_analysis_type, analysis_params
@@ -264,7 +308,7 @@ class EnrichmentService:
         return EnrichmentResult(
             analysis_type=analysis_type,
             terms=terms,
-            total_genes_analyzed=analyzed_gene_count,
+            total_genes_analyzed=analyzed.under(sent_organism),
         )
 
     async def _run_analysis(
@@ -328,14 +372,20 @@ class EnrichmentService:
         values is read again rather than added again.
         """
         api = get_strategy_api(site_id)
-        analyzed_gene_count = await self._analyzed_genes(api, step_id)
-        held: list[WDKStepAnalysisConfig] = []
-        if reuse:
-            held = await asyncio.gather(
-                *(
-                    api.get_step_analysis(step_id, listed.analysis_id)
-                    for listed in await api.list_step_analyses(step_id)
-                )
+        analyzed = await self._analyzed_genes(api, step_id)
+        held = await self._held_analyses(api, step_id) if reuse else []
+
+        def _not_run(
+            analysis_type: EnrichmentAnalysisType, raw: str, *, refused: bool
+        ) -> EnrichmentResult:
+            logger.warning("Enrichment failed", analysis_type=analysis_type, error=raw)
+            error_msg = describe_step_refusal(raw) or raw
+            errors.append(f"{analysis_type}: {error_msg}")
+            return EnrichmentResult(
+                analysis_type=analysis_type,
+                terms=[],
+                error=error_msg,
+                refused=refused,
             )
 
         async def _run_one(
@@ -343,24 +393,14 @@ class EnrichmentService:
         ) -> EnrichmentResult:
             try:
                 return await self._execute_analysis(
-                    api, step_id, analysis_type, analyzed_gene_count, held
+                    api, step_id, analysis_type, analyzed, held
                 )
-            except (VEuPathDBError, RuntimeError) as exc:
-                raw = str(exc)
-                logger.warning(
-                    "Enrichment failed",
-                    analysis_type=analysis_type,
-                    error=raw,
+            except VEuPathDBError as exc:
+                return _not_run(
+                    analysis_type, str(exc), refused=refused_by_the_site(exc)
                 )
-                error_msg = describe_step_refusal(raw) or raw
-                errors.append(f"{analysis_type}: {error_msg}")
-                return EnrichmentResult(
-                    analysis_type=analysis_type,
-                    terms=[],
-                    total_genes_analyzed=0,
-                    background_size=0,
-                    error=error_msg,
-                )
+            except RuntimeError as exc:
+                return _not_run(analysis_type, str(exc), refused=False)
 
         results = list(await asyncio.gather(*[_run_one(t) for t in analysis_types]))
         return results, errors

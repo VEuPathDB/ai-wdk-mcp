@@ -3,12 +3,15 @@
 ## 2026-12-07 - 0.9.0b50: an enrichment counts its organism's genes and reads its analysis again
 
 - `EnrichmentService` states `total_genes_analyzed` under a named background organism as the
-  step's genes of that organism, which the site's plugins analyze
+  step's genes of the organism term the analysis sends, which the site's plugins analyze
   (`EnrichmentPluginUtil.getOrgSpecificIdSql`); it was the whole step's count.
 - On a step the caller holds, a `COMPLETE` analysis whose `analysisName` and stable
   `parameters` equal the call's is read instead of added again. Each listed analysis is read
-  with `veupathdb-py` 0.9.0b36 `StrategyAPI.get_step_analysis`, the release the pin names
+  with `veupathdb-py` 0.9.0b36 `StrategyAPI.get_step_analysis`, the release the pin names,
+  at most three at a time; one whose read fails is passed over
   ([the decision](decisions/an-enrichment-on-a-held-step-is-read-again-by-its-values.md)).
+- `EnrichmentResult.refused` marks an analysis the site refused (an answer under 500,
+  `wdk.refusal.refused_by_the_site`, the rule plan counts read too) apart from one that failed.
 
 ## 2026-12-05 - 0.9.0b49: a genome dataset is not ranked as an experiment
 

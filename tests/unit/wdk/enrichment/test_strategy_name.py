@@ -37,3 +37,17 @@ async def test_the_caller_names_the_strategy(wdk: FakeStrategyAPI) -> None:
     )
 
     assert wdk.strategy_names == ["Strategist enrichment analysis"]
+
+
+async def test_a_temporary_step_lists_no_analyses(wdk: FakeStrategyAPI) -> None:
+    wdk.rows["go-enrichment"] = [GO_ROW]
+
+    await EnrichmentService().run_batch(
+        site_id="plasmodb",
+        analysis_types=["go_function"],
+        search_name="GeneByLocusTag",
+        parameters={},
+    )
+
+    assert "run_step_analysis" in wdk.calls
+    assert "list_step_analyses" not in wdk.calls

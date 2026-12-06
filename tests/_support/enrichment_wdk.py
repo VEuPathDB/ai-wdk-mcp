@@ -152,6 +152,11 @@ class FakeStrategyAPI:
             }
         )
 
+    async def list_step_analyses(self, step_id: int) -> list[object]:
+        del step_id
+        self.calls.append("list_step_analyses")
+        return []
+
     async def get_analysis_type(
         self, step_id: int, analysis_type: str
     ) -> WDKStepAnalysisTypeResponse:

@@ -14,6 +14,7 @@ import pytest
 from veupathdb import JSONObject
 from veupathdb.domain.parameters import WDKVocabTerm
 from veupathdb.domain.strategy import StepValidation
+from veupathdb.errors import WDKError
 from veupathdb.wdk import (
     StrategyAPI,
     VEuPathDBClient,
@@ -28,6 +29,7 @@ from veupathdb.wdk import (
 from veupathdb_mcp.wdk.enrichment import EnrichmentService, service
 
 FALCIPARUM = "Plasmodium falciparum 3D7"
+_UNREADABLE = "the analysis is not readable"
 SENT = {
     "organism": FALCIPARUM,
     "pValueCutoff": "0.05",
@@ -74,8 +76,11 @@ def _held(
 
 
 class _Step:
-    def __init__(self, held: list[WDKStepAnalysisConfig]) -> None:
+    def __init__(
+        self, held: list[WDKStepAnalysisConfig], unreadable: dict[int, int]
+    ) -> None:
         self.held = {h.analysis_id: h for h in held}
+        self.unreadable = unreadable
         self.listed = 0
         self.ran: list[JSONObject] = []
         self.read: list[int] = []
@@ -98,6 +103,8 @@ class _Step:
         self, step_id: int, analysis_id: int, user_id: str | None = None
     ) -> WDKStepAnalysisConfig:
         del step_id, user_id
+        if analysis_id in self.unreadable:
+            raise WDKError(_UNREADABLE, self.unreadable[analysis_id])
         return self.held[analysis_id]
 
     async def get_analysis_result(
@@ -147,9 +154,11 @@ class _Step:
 
 
 def _install(
-    monkeypatch: pytest.MonkeyPatch, held: list[WDKStepAnalysisConfig]
+    monkeypatch: pytest.MonkeyPatch,
+    held: list[WDKStepAnalysisConfig],
+    unreadable: dict[int, int] | None = None,
 ) -> _Step:
-    step = _Step(held)
+    step = _Step(held, unreadable or {})
     api = StrategyAPI(VEuPathDBClient("https://example.invalid/service"), "1")
     for name in (
         "get_step_count",
@@ -206,3 +215,38 @@ async def test_an_analysis_the_step_outdated_runs_anew(
     await _enrich()
 
     assert (step.read, step.ran) == ([], [SENT])
+
+
+@pytest.mark.asyncio
+async def test_a_complete_analysis_of_another_plugin_runs_anew(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    step = _install(monkeypatch, [_held(12, analysis_name="pathway-enrichment")])
+
+    await _enrich()
+
+    assert (step.read, step.ran) == ([], [SENT])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [404, 500])
+async def test_an_unreadable_analysis_is_passed_over(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    step = _install(monkeypatch, [_held(11), _held(12)], unreadable={11: status})
+
+    terms = await _enrich()
+
+    assert (terms, step.read, step.ran) == (["GO:0006508"], [12], [])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [404, 500])
+async def test_a_step_whose_only_analysis_is_unreadable_runs_anew(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    step = _install(monkeypatch, [_held(12)], unreadable={12: status})
+
+    terms = await _enrich()
+
+    assert (terms, step.read, step.ran) == (["GO:0006508"], [], [SENT])

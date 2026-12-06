@@ -37,3 +37,29 @@ async def test_a_refused_step_reports_words_and_logs_the_refusal(
     ]
     assert len(logged) == 1
     assert logged[0].endswith(STALE_DATASET_REFUSAL)
+
+
+async def test_a_refusal_is_marked_refused(wdk: FakeStrategyAPI) -> None:
+    wdk.refusals["go-enrichment"] = STALE_DATASET_REFUSAL
+
+    results, _ = await EnrichmentService().run_batch(
+        site_id="plasmodb",
+        analysis_types=["go_function"],
+        search_name="GeneByLocusTag",
+        parameters={},
+    )
+
+    assert (results[0].error is not None, results[0].refused) == (True, True)
+
+
+async def test_a_server_failure_is_not_marked_refused(wdk: FakeStrategyAPI) -> None:
+    wdk.failing.add("go-enrichment")
+
+    results, _ = await EnrichmentService().run_batch(
+        site_id="plasmodb",
+        analysis_types=["go_function"],
+        search_name="GeneByLocusTag",
+        parameters={},
+    )
+
+    assert (results[0].error is not None, results[0].refused) == (True, False)
