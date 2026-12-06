@@ -9,6 +9,7 @@ from veupathdb.domain.strategy import StepValidation
 from veupathdb.errors import WDKError
 from veupathdb.wdk import (
     NewStepSpec,
+    WDKAnswer,
     WDKDatasetConfigIdList,
     WDKEnumParam,
     WDKIdentifier,
@@ -126,6 +127,31 @@ class FakeStrategyAPI:
         self.calls.append("get_step_count")
         return len(self.datasets[-1]) if self.datasets else 0
 
+    async def get_step_records(
+        self,
+        step_id: int,
+        attributes: list[str] | None = None,
+        pagination: dict[str, int] | None = None,
+    ) -> WDKAnswer:
+        """The step holds the temporary dataset's genes, each of one organism."""
+        del step_id, attributes, pagination
+        self.calls.append("get_step_records")
+        genes = self.datasets[-1] if self.datasets else []
+        return WDKAnswer.model_validate(
+            {
+                "meta": {"totalCount": len(genes)},
+                "records": [
+                    {
+                        "attributes": {
+                            "gene_source_id": g,
+                            "organism": f"<i>{ORGANISM}</i>",
+                        }
+                    }
+                    for g in genes
+                ],
+            }
+        )
+
     async def get_analysis_type(
         self, step_id: int, analysis_type: str
     ) -> WDKStepAnalysisTypeResponse:
@@ -141,9 +167,14 @@ class FakeStrategyAPI:
         )
 
     async def run_step_analysis(
-        self, *, step_id: int, analysis_type: str, parameters: JSONObject
+        self,
+        *,
+        step_id: int,
+        analysis_type: str,
+        parameters: JSONObject,
+        custom_name: str,
     ) -> JSONObject:
-        del step_id
+        del step_id, custom_name
         self.calls.append("run_step_analysis")
         self.analyses.append((analysis_type, dict(parameters)))
         if analysis_type in self.refusals:

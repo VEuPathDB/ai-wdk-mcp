@@ -2,8 +2,10 @@
 endpoints, gene set endpoints, and AI tools alike."""
 
 import asyncio
+from collections.abc import Mapping
 
-from veupathdb import JSONObject, get_logger
+from pydantic import BaseModel, ConfigDict, field_validator
+from veupathdb import JSONObject, get_logger, strip_html_tags
 from veupathdb.domain import SearchContext
 from veupathdb.domain.parameters import ParamValue
 from veupathdb.errors import ValidationError, VEuPathDBError, VEuPathDBErrorCode
@@ -46,6 +48,36 @@ _WDK_ENRICHMENT_SEMAPHORE = asyncio.Semaphore(3)
 
 DEFAULT_ENRICHMENT_STRATEGY_NAME = "enrichment analysis"
 
+_INSTANCE_LABELS: Mapping[EnrichmentAnalysisType, str] = {
+    "go_process": "GO enrichment, biological process",
+    "go_function": "GO enrichment, molecular function",
+    "go_component": "GO enrichment, cellular component",
+    "pathway": "Metabolic pathway enrichment",
+    "word": "Word enrichment",
+}
+_ORGANISM_COLUMNS = ["gene_source_id", "organism"]
+_EVERY_RECORD = {"offset": 0, "numRecords": -1}
+
+
+class _GeneOrganism(BaseModel):
+    """One transcript record's gene and the organism the site shows for it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    gene_source_id: str
+    organism: str
+
+    @field_validator("organism", mode="before")
+    @classmethod
+    def _shown_text(cls, value: str) -> str:
+        return strip_html_tags(value)
+
+
+def instance_name(analysis_type: EnrichmentAnalysisType, organism: str | None) -> str:
+    """The display name of an analysis this service adds to a step."""
+    label = _INSTANCE_LABELS[analysis_type]
+    return label if organism is None else f"{label} ({organism})"
+
 
 class EnrichmentService:
     """Unified enrichment dispatcher.
@@ -85,10 +117,7 @@ class EnrichmentService:
         if step_id is not None:
             async with _WDK_ENRICHMENT_SEMAPHORE:
                 return await self._run_analyses_on_step(
-                    site_id,
-                    step_id,
-                    analysis_types,
-                    errors,
+                    site_id, step_id, analysis_types, errors, reuse=True
                 )
 
         if not search_name or parameters is None:
@@ -122,13 +151,34 @@ class EnrichmentService:
                 strategy_id = created.id
 
                 return await self._run_analyses_on_step(
-                    site_id,
-                    shared_step_id,
-                    analysis_types,
-                    errors,
+                    site_id, shared_step_id, analysis_types, errors, reuse=False
                 )
             finally:
                 await delete_temp_strategy(api, strategy_id)
+
+    async def _analyzed_genes(self, api: StrategyAPI, step_id: int) -> int:
+        """The genes an analysis tests: the step's, or those of the named organism.
+
+        The plugins restrict the step's genes to the form's organism
+        (ApiCommonWebsite ``EnrichmentPluginUtil.getOrgSpecificIdSql``).
+        """
+        organism = self._background_organism()
+        if organism is None:
+            return await api.get_step_count(step_id)
+        answer = await api.get_step_records(
+            step_id, attributes=_ORGANISM_COLUMNS, pagination=_EVERY_RECORD
+        )
+        rows = [_GeneOrganism.model_validate(r.attributes) for r in answer.records]
+        return len({r.gene_source_id for r in rows if r.organism == organism})
+
+    async def _held_result(
+        self, api: StrategyAPI, step_id: int, analysis_id: int | None
+    ) -> JSONObject | None:
+        if analysis_id is None:
+            return None
+        if await api.get_analysis_status(step_id, analysis_id) != "COMPLETE":
+            return None
+        return await api.get_analysis_result(step_id, analysis_id)
 
     async def _execute_analysis(
         self,
@@ -136,6 +186,7 @@ class EnrichmentService:
         step_id: int,
         analysis_type: EnrichmentAnalysisType,
         analyzed_gene_count: int,
+        held: Mapping[str, int],
     ) -> EnrichmentResult:
         """Run one analysis on a step and parse the result.
 
@@ -198,9 +249,34 @@ class EnrichmentService:
                 wdk_params, "organism", background_organism
             )
 
+        name = instance_name(
+            analysis_type, background_organism or next(iter(organisms), None)
+        )
+        result = await self._held_result(api, step_id, held.get(name))
+        if result is None:
+            result = await self._run_analysis(
+                api, step_id, wdk_analysis_type, analysis_params, name
+            )
+
+        envelope = parse_enrichment_response(result)
+        terms = parse_enrichment_terms(envelope.result_data, analysis_type)
+
+        return EnrichmentResult(
+            analysis_type=analysis_type,
+            terms=terms,
+            total_genes_analyzed=analyzed_gene_count,
+        )
+
+    async def _run_analysis(
+        self,
+        api: StrategyAPI,
+        step_id: int,
+        wdk_analysis_type: str,
+        analysis_params: JSONObject,
+        name: str,
+    ) -> JSONObject:
         logger.info(
             "Running enrichment analysis",
-            analysis_type=analysis_type,
             wdk_type=wdk_analysis_type,
             step_id=step_id,
             params=analysis_params,
@@ -210,12 +286,12 @@ class EnrichmentService:
         last_err: Exception | None = None
         for attempt in range(3):
             try:
-                result = await api.run_step_analysis(
+                return await api.run_step_analysis(
                     step_id=step_id,
                     analysis_type=wdk_analysis_type,
                     parameters=analysis_params,
+                    custom_name=name,
                 )
-                break
             except VEuPathDBError as exc:
                 last_err = exc
                 err_str = str(exc)
@@ -229,23 +305,13 @@ class EnrichmentService:
                     await asyncio.sleep(2**attempt)
                     continue
                 raise
-        else:
-            if last_err is not None:
-                raise last_err
-            raise VEuPathDBError(
-                code=VEuPathDBErrorCode.INTERNAL_ERROR,
-                title="Enrichment analysis failed",
-                status=500,
-                detail="the analysis did not answer after retries",
-            )
-
-        envelope = parse_enrichment_response(result)
-        terms = parse_enrichment_terms(envelope.result_data, analysis_type)
-
-        return EnrichmentResult(
-            analysis_type=analysis_type,
-            terms=terms,
-            total_genes_analyzed=analyzed_gene_count,
+        if last_err is not None:
+            raise last_err
+        raise VEuPathDBError(
+            code=VEuPathDBErrorCode.INTERNAL_ERROR,
+            title="Enrichment analysis failed",
+            status=500,
+            detail="the analysis did not answer after retries",
         )
 
     async def _run_analyses_on_step(
@@ -254,21 +320,30 @@ class EnrichmentService:
         step_id: int,
         analysis_types: list[EnrichmentAnalysisType],
         errors: list[str],
+        *,
+        reuse: bool,
     ) -> tuple[list[EnrichmentResult], list[str]]:
         """Run multiple analysis types on a single step concurrently.
 
         Analyses run in parallel to keep total time under the proxy timeout.
-        The step's own count is the size every analysis reports as analyzed.
+        On a step the caller holds, a complete analysis this service named is
+        read again rather than added again.
         """
         api = get_strategy_api(site_id)
-        analyzed_gene_count = await api.get_step_count(step_id)
+        analyzed_gene_count = await self._analyzed_genes(api, step_id)
+        held: dict[str, int] = {}
+        if reuse:
+            held = {
+                listed.display_name: listed.analysis_id
+                for listed in await api.list_step_analyses(step_id)
+            }
 
         async def _run_one(
             analysis_type: EnrichmentAnalysisType,
         ) -> EnrichmentResult:
             try:
                 return await self._execute_analysis(
-                    api, step_id, analysis_type, analyzed_gene_count
+                    api, step_id, analysis_type, analyzed_gene_count, held
                 )
             except (VEuPathDBError, RuntimeError) as exc:
                 raw = str(exc)

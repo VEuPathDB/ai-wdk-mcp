@@ -11,6 +11,7 @@ from veupathdb.domain.strategy import StepValidation
 from veupathdb.wdk import (
     StrategyAPI,
     VEuPathDBClient,
+    WDKAnswer,
     WDKEnumParam,
     WDKNumberParam,
     WDKParameter,
@@ -59,6 +60,31 @@ class _Wdk:
         del step_id, user_id
         return 10
 
+    async def get_step_records(
+        self,
+        step_id: int,
+        attributes: list[str] | None = None,
+        pagination: dict[str, int] | None = None,
+    ) -> WDKAnswer:
+        del step_id, attributes, pagination
+        genes = [(f"TGME49_{n:06d}", TOXO) for n in range(7)]
+        genes += [(f"EfaB_{n:04d}", EIMERIA) for n in range(3)]
+        return WDKAnswer.model_validate(
+            {
+                "meta": {"totalCount": len(genes)},
+                "records": [
+                    {"attributes": {"gene_source_id": g, "organism": f"<i>{o}</i>"}}
+                    for g, o in genes
+                ],
+            }
+        )
+
+    async def list_step_analyses(
+        self, step_id: int, user_id: str | None = None
+    ) -> list[object]:
+        del step_id, user_id
+        return []
+
     async def get_analysis_type(
         self, step_id: int, analysis_type: str, user_id: str | None = None
     ) -> WDKStepAnalysisTypeResponse:
@@ -80,9 +106,14 @@ class _Wdk:
         )
 
     async def run_step_analysis(
-        self, *, step_id: int, analysis_type: str, parameters: JSONObject
+        self,
+        *,
+        step_id: int,
+        analysis_type: str,
+        parameters: JSONObject,
+        custom_name: str,
     ) -> JSONObject:
-        del step_id
+        del step_id, custom_name
         self.analyses.append((analysis_type, dict(parameters)))
         return {"resultData": [_ROW], "pvalueCutoff": "0.05"}
 
@@ -91,6 +122,8 @@ def _install(monkeypatch: pytest.MonkeyPatch, organisms: list[str]) -> _Wdk:
     fake = _Wdk(organisms)
     api = StrategyAPI(VEuPathDBClient("https://example.invalid/service"), "1")
     monkeypatch.setattr(api, "get_step_count", fake.get_step_count)
+    monkeypatch.setattr(api, "get_step_records", fake.get_step_records)
+    monkeypatch.setattr(api, "list_step_analyses", fake.list_step_analyses)
     monkeypatch.setattr(api, "get_analysis_type", fake.get_analysis_type)
     monkeypatch.setattr(api, "run_step_analysis", fake.run_step_analysis)
     monkeypatch.setattr(service, "get_strategy_api", lambda site_id: api)
@@ -130,7 +163,7 @@ class TestAResultSpanningSeveralOrganisms:
         assert [a for a, _ in wdk.analyses] == ["go-enrichment"]
         assert wdk.analyses[0][1]["organism"] == TOXO
         assert results[0].terms[0].term_id == "GO:0020035"
-        assert results[0].total_genes_analyzed == 10
+        assert results[0].total_genes_analyzed == 7
 
 
 class TestAResultOfOneOrganism:
