@@ -5,10 +5,10 @@
 - `EnrichmentService` states `total_genes_analyzed` under a named background organism as the
   step's genes of that organism, which the site's plugins analyze
   (`EnrichmentPluginUtil.getOrgSpecificIdSql`); it was the whole step's count.
-- On a step the caller holds, every analysis the service adds is named by
-  `service.instance_name`, and a `COMPLETE` analysis of that name is read instead of added
-  again
-  ([the decision](decisions/an-enrichment-on-a-held-step-is-named-and-read-again.md)).
+- On a step the caller holds, a `COMPLETE` analysis whose `analysisName` and stable
+  `parameters` equal the call's is read instead of added again. Each listed analysis is read
+  with `veupathdb-py` 0.9.0b36 `StrategyAPI.get_step_analysis`, the release the pin names
+  ([the decision](decisions/an-enrichment-on-a-held-step-is-read-again-by-its-values.md)).
 
 ## 2026-12-05 - 0.9.0b49: a genome dataset is not ranked as an experiment
 

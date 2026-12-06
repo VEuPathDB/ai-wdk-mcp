@@ -172,9 +172,8 @@ class FakeStrategyAPI:
         step_id: int,
         analysis_type: str,
         parameters: JSONObject,
-        custom_name: str,
     ) -> JSONObject:
-        del step_id, custom_name
+        del step_id
         self.calls.append("run_step_analysis")
         self.analyses.append((analysis_type, dict(parameters)))
         if analysis_type in self.refusals:

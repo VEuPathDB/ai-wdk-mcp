@@ -101,9 +101,8 @@ class _Site:
         step_id: int,
         analysis_type: str,
         parameters: JSONObject,
-        custom_name: str,
     ) -> JSONObject:
-        del step_id, analysis_type, parameters, custom_name
+        del step_id, analysis_type, parameters
         return {"resultData": [], "pvalueCutoff": "0.05"}
 
 

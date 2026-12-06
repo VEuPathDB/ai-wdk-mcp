@@ -2,7 +2,7 @@
 endpoints, gene set endpoints, and AI tools alike."""
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, field_validator
 from veupathdb import JSONObject, get_logger, strip_html_tags
@@ -14,6 +14,7 @@ from veupathdb.wdk import (
     StrategyAPI,
     WDKParameter,
     WDKSearchConfig,
+    WDKStepAnalysisConfig,
     WDKStepTree,
     encode_params,
     get_strategy_api,
@@ -48,13 +49,6 @@ _WDK_ENRICHMENT_SEMAPHORE = asyncio.Semaphore(3)
 
 DEFAULT_ENRICHMENT_STRATEGY_NAME = "enrichment analysis"
 
-_INSTANCE_LABELS: Mapping[EnrichmentAnalysisType, str] = {
-    "go_process": "GO enrichment, biological process",
-    "go_function": "GO enrichment, molecular function",
-    "go_component": "GO enrichment, cellular component",
-    "pathway": "Metabolic pathway enrichment",
-    "word": "Word enrichment",
-}
 _ORGANISM_COLUMNS = ["gene_source_id", "organism"]
 _EVERY_RECORD = {"offset": 0, "numRecords": -1}
 
@@ -71,12 +65,6 @@ class _GeneOrganism(BaseModel):
     @classmethod
     def _shown_text(cls, value: str) -> str:
         return strip_html_tags(value)
-
-
-def instance_name(analysis_type: EnrichmentAnalysisType, organism: str | None) -> str:
-    """The display name of an analysis this service adds to a step."""
-    label = _INSTANCE_LABELS[analysis_type]
-    return label if organism is None else f"{label} ({organism})"
 
 
 class EnrichmentService:
@@ -172,13 +160,26 @@ class EnrichmentService:
         return len({r.gene_source_id for r in rows if r.organism == organism})
 
     async def _held_result(
-        self, api: StrategyAPI, step_id: int, analysis_id: int | None
+        self,
+        api: StrategyAPI,
+        step_id: int,
+        held: Sequence[WDKStepAnalysisConfig],
+        wdk_analysis_type: str,
+        analysis_params: JSONObject,
     ) -> JSONObject | None:
-        if analysis_id is None:
+        same = next(
+            (
+                h
+                for h in held
+                if h.status == "COMPLETE"
+                and h.analysis_name == wdk_analysis_type
+                and h.parameters == analysis_params
+            ),
+            None,
+        )
+        if same is None:
             return None
-        if await api.get_analysis_status(step_id, analysis_id) != "COMPLETE":
-            return None
-        return await api.get_analysis_result(step_id, analysis_id)
+        return await api.get_analysis_result(step_id, same.analysis_id)
 
     async def _execute_analysis(
         self,
@@ -186,7 +187,7 @@ class EnrichmentService:
         step_id: int,
         analysis_type: EnrichmentAnalysisType,
         analyzed_gene_count: int,
-        held: Mapping[str, int],
+        held: Sequence[WDKStepAnalysisConfig],
     ) -> EnrichmentResult:
         """Run one analysis on a step and parse the result.
 
@@ -249,13 +250,12 @@ class EnrichmentService:
                 wdk_params, "organism", background_organism
             )
 
-        name = instance_name(
-            analysis_type, background_organism or next(iter(organisms), None)
+        result = await self._held_result(
+            api, step_id, held, wdk_analysis_type, analysis_params
         )
-        result = await self._held_result(api, step_id, held.get(name))
         if result is None:
             result = await self._run_analysis(
-                api, step_id, wdk_analysis_type, analysis_params, name
+                api, step_id, wdk_analysis_type, analysis_params
             )
 
         envelope = parse_enrichment_response(result)
@@ -273,7 +273,6 @@ class EnrichmentService:
         step_id: int,
         wdk_analysis_type: str,
         analysis_params: JSONObject,
-        name: str,
     ) -> JSONObject:
         logger.info(
             "Running enrichment analysis",
@@ -290,7 +289,6 @@ class EnrichmentService:
                     step_id=step_id,
                     analysis_type=wdk_analysis_type,
                     parameters=analysis_params,
-                    custom_name=name,
                 )
             except VEuPathDBError as exc:
                 last_err = exc
@@ -326,17 +324,19 @@ class EnrichmentService:
         """Run multiple analysis types on a single step concurrently.
 
         Analyses run in parallel to keep total time under the proxy timeout.
-        On a step the caller holds, a complete analysis this service named is
-        read again rather than added again.
+        On a step the caller holds, a complete analysis of the same type and
+        values is read again rather than added again.
         """
         api = get_strategy_api(site_id)
         analyzed_gene_count = await self._analyzed_genes(api, step_id)
-        held: dict[str, int] = {}
+        held: list[WDKStepAnalysisConfig] = []
         if reuse:
-            held = {
-                listed.display_name: listed.analysis_id
-                for listed in await api.list_step_analyses(step_id)
-            }
+            held = await asyncio.gather(
+                *(
+                    api.get_step_analysis(step_id, listed.analysis_id)
+                    for listed in await api.list_step_analyses(step_id)
+                )
+            )
 
         async def _run_one(
             analysis_type: EnrichmentAnalysisType,

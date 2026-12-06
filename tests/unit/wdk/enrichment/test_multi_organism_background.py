@@ -111,9 +111,8 @@ class _Wdk:
         step_id: int,
         analysis_type: str,
         parameters: JSONObject,
-        custom_name: str,
     ) -> JSONObject:
-        del step_id, custom_name
+        del step_id
         self.analyses.append((analysis_type, dict(parameters)))
         return {"resultData": [_ROW], "pvalueCutoff": "0.05"}
 

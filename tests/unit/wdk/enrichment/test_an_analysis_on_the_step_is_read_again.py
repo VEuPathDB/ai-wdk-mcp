@@ -1,8 +1,9 @@
-"""A complete analysis this service named on the step is read again, not added again.
+"""A complete analysis of the same type and values on the step is read again.
 
-``GET /users/{id}/steps/{id}/analyses`` lists a step's analyses by id and display
-name (WDK ``StepAnalysisInstanceService.getStepAnalysisInstanceList``), and the name
-states every value the service sets.
+``GET /users/{id}/steps/{id}/analyses`` lists a step's analyses by id
+(``StepAnalysisInstanceService.getStepAnalysisInstanceList``), and
+``GET .../analyses/{id}`` reads one with its analysis name, stable parameter values
+and status (``getStepAnalysisInstance``). The display name decides nothing.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from veupathdb.wdk import (
     WDKEnumParam,
     WDKNumberParam,
     WDKParameter,
+    WDKStepAnalysisConfig,
     WDKStepAnalysisType,
     WDKStepAnalysisTypeResponse,
 )
@@ -26,7 +28,11 @@ from veupathdb.wdk import (
 from veupathdb_mcp.wdk.enrichment import EnrichmentService, service
 
 FALCIPARUM = "Plasmodium falciparum 3D7"
-NAMED = f"GO enrichment, biological process ({FALCIPARUM})"
+SENT = {
+    "organism": FALCIPARUM,
+    "pValueCutoff": "0.05",
+    "goAssociationsOntologies": "Biological Process",
+}
 
 _ROW: JSONObject = {
     "goId": "GO:0006508",
@@ -48,11 +54,30 @@ class _Listed:
     display_name: str
 
 
+def _held(
+    analysis_id: int,
+    *,
+    analysis_name: str = "go-enrichment",
+    parameters: dict[str, str] = SENT,
+    status: str = "COMPLETE",
+) -> WDKStepAnalysisConfig:
+    return WDKStepAnalysisConfig.model_validate(
+        {
+            "analysisId": analysis_id,
+            "stepId": 7,
+            "analysisName": analysis_name,
+            "displayName": "Gene Ontology Enrichment",
+            "parameters": parameters,
+            "status": status,
+        }
+    )
+
+
 class _Step:
-    def __init__(self, held: dict[int, tuple[str, str]]) -> None:
-        self.held = held
+    def __init__(self, held: list[WDKStepAnalysisConfig]) -> None:
+        self.held = {h.analysis_id: h for h in held}
         self.listed = 0
-        self.ran: list[str] = []
+        self.ran: list[JSONObject] = []
         self.read: list[int] = []
 
     async def get_step_count(self, step_id: int, user_id: str | None = None) -> int:
@@ -65,15 +90,15 @@ class _Step:
         del step_id, user_id
         self.listed += 1
         return [
-            _Listed(analysis_id=key, display_name=name)
-            for key, (name, _) in self.held.items()
+            _Listed(analysis_id=h.analysis_id, display_name=h.display_name)
+            for h in self.held.values()
         ]
 
-    async def get_analysis_status(
+    async def get_step_analysis(
         self, step_id: int, analysis_id: int, user_id: str | None = None
-    ) -> str:
+    ) -> WDKStepAnalysisConfig:
         del step_id, user_id
-        return self.held[analysis_id][1]
+        return self.held[analysis_id]
 
     async def get_analysis_result(
         self, step_id: int, analysis_id: int, user_id: str | None = None
@@ -115,22 +140,21 @@ class _Step:
         step_id: int,
         analysis_type: str,
         parameters: JSONObject,
-        custom_name: str,
     ) -> JSONObject:
-        del step_id, analysis_type, parameters
-        self.ran.append(custom_name)
+        del step_id, analysis_type
+        self.ran.append(parameters)
         return {"resultData": [_ROW], "pvalueCutoff": "0.05"}
 
 
 def _install(
-    monkeypatch: pytest.MonkeyPatch, held: dict[int, tuple[str, str]]
+    monkeypatch: pytest.MonkeyPatch, held: list[WDKStepAnalysisConfig]
 ) -> _Step:
     step = _Step(held)
     api = StrategyAPI(VEuPathDBClient("https://example.invalid/service"), "1")
     for name in (
         "get_step_count",
         "list_step_analyses",
-        "get_analysis_status",
+        "get_step_analysis",
         "get_analysis_result",
         "get_analysis_type",
         "run_step_analysis",
@@ -149,11 +173,11 @@ async def _enrich() -> list[str]:
 
 
 @pytest.mark.asyncio
-async def test_a_complete_analysis_of_the_same_name_is_read_again(
+async def test_a_complete_analysis_of_the_same_values_is_read_again(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     step = _install(
-        monkeypatch, {11: ("GO Enrichment", "COMPLETE"), 12: (NAMED, "COMPLETE")}
+        monkeypatch, [_held(11, analysis_name="pathway-enrichment"), _held(12)]
     )
 
     terms = await _enrich()
@@ -162,22 +186,23 @@ async def test_a_complete_analysis_of_the_same_name_is_read_again(
 
 
 @pytest.mark.asyncio
-async def test_a_new_analysis_carries_the_name_it_is_found_by(
+async def test_an_analysis_of_other_values_runs_anew(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    step = _install(monkeypatch, {11: ("GO Enrichment", "COMPLETE")})
+    other = {**SENT, "goAssociationsOntologies": "Molecular Function"}
+    step = _install(monkeypatch, [_held(12, parameters=other)])
 
     terms = await _enrich()
 
-    assert (terms, step.read, step.ran) == (["GO:0006508"], [], [NAMED])
+    assert (terms, step.read, step.ran) == (["GO:0006508"], [], [SENT])
 
 
 @pytest.mark.asyncio
 async def test_an_analysis_the_step_outdated_runs_anew(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    step = _install(monkeypatch, {12: (NAMED, "OUT_OF_DATE")})
+    step = _install(monkeypatch, [_held(12, status="OUT_OF_DATE")])
 
     await _enrich()
 
-    assert (step.read, step.ran) == ([], [NAMED])
+    assert (step.read, step.ran) == ([], [SENT])
