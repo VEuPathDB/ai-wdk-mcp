@@ -466,10 +466,16 @@ def format_typed_param(
     ).shown_for("")
 
 
-def shown_facets(facets: FilterFacets, query: str) -> list[FilterFacet]:
+def shown_facets(
+    facets: FilterFacets, query: str, *, max_members: int | None = None
+) -> list[FilterFacet]:
     """Each facet with the members a model reads of it, ranked by ``query``."""
     return [
-        facet.model_copy(update={"members": shortlist_values(facet.members, query)})
+        facet.model_copy(
+            update={
+                "members": shortlist_values(facet.members, query, limit=max_members)
+            }
+        )
         for facet in facets.root
     ]
 

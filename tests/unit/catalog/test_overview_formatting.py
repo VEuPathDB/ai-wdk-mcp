@@ -5,6 +5,7 @@ from __future__ import annotations
 from tests._support.param_infos import param_infos
 from veupathdb.wdk import (
     WDKEnumParam,
+    WDKFilterParam,
     WDKNumberParam,
     WDKParameter,
     WDKSearch,
@@ -12,6 +13,7 @@ from veupathdb.wdk import (
 )
 
 from veupathdb_mcp.catalog.overview_formatting import (
+    OVERVIEW_FACET_MAX,
     SearchOverviewResult,
     format_search_overview,
 )
@@ -151,3 +153,26 @@ def test_hidden_params_are_not_in_the_overview() -> None:
 
     assert [p.name for p in overview.required] == ["text"]
     assert overview.optional == []
+
+
+def test_overview_caps_long_filter_facet_members_and_notes_total() -> None:
+    members = [f"sample_{i}" for i in range(100)]
+    filt = WDKFilterParam.model_validate(
+        {
+            "name": "sample_meta",
+            "type": "filter",
+            "displayName": "Samples",
+            "ontology": [
+                {"term": "sample_name", "display": "Sample name", "type": "string"}
+            ],
+            "values": {"sample_name": members},
+        }
+    )
+
+    overview = _overview([filt])
+
+    [entry] = overview.required
+    [facet] = entry.filter_facets
+    assert len(facet.members) == OVERVIEW_FACET_MAX
+    assert entry.vocabulary_note is not None
+    assert f"Sample name ({OVERVIEW_FACET_MAX} of 100)" in entry.vocabulary_note

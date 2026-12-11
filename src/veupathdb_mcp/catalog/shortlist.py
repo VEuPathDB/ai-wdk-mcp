@@ -113,12 +113,16 @@ def _ranked(
     )
 
 
-def shortlist(options: list[VocabOption], query: str) -> list[VocabOption]:
-    """The options a model reads: all of them up to ``DIRECT_MAX``, else the
-    ``TOP_K`` whose labels hold the rarest words of the request."""
-    if len(options) <= DIRECT_MAX:
+def shortlist(
+    options: list[VocabOption], query: str, *, limit: int | None = None
+) -> list[VocabOption]:
+    """The options a model reads: all of them up to the limit, else the top
+    options whose labels hold the rarest words of the request."""
+    direct_max = DIRECT_MAX if limit is None else limit
+    top_k = TOP_K if limit is None else limit
+    if len(options) <= direct_max:
         return options
-    return [option for _, option in _ranked(options, query)[:TOP_K]]
+    return [option for _, option in _ranked(options, query)[:top_k]]
 
 
 def matched(options: list[VocabOption], query: str) -> list[VocabOption]:
@@ -129,9 +133,13 @@ def matched(options: list[VocabOption], query: str) -> list[VocabOption]:
     ]
 
 
-def shortlist_values(values: list[str], query: str) -> list[str]:
+def shortlist_values(
+    values: list[str], query: str, *, limit: int | None = None
+) -> list[str]:
     """``shortlist`` over plain values, each its own label."""
-    shown = shortlist([VocabOption(value=v, display=v) for v in values], query)
+    shown = shortlist(
+        [VocabOption(value=v, display=v) for v in values], query, limit=limit
+    )
     return [option.value for option in shown]
 
 

@@ -12,6 +12,8 @@ from veupathdb_mcp.catalog.eda_backed import (
 from veupathdb_mcp.catalog.param_formatting import ParameterInfo
 from veupathdb_mcp.catalog.param_sheet import build_sheet
 
+OVERVIEW_FACET_MAX = 25
+
 
 class ParamOverviewEntry(CamelModel):
     """One parameter in a search overview, with the values it accepts."""
@@ -87,7 +89,7 @@ def format_search_overview(
     required: list[ParamOverviewEntry] = []
     optional: list[ParamOverviewEntry] = []
 
-    for sheet in build_sheet(infos, query=query):
+    for sheet in build_sheet(infos, query=query, facet_limit=OVERVIEW_FACET_MAX):
         info = by_name[sheet.name]
         entry = ParamOverviewEntry(
             name=sheet.name,

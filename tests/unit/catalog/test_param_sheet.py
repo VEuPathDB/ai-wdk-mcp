@@ -280,3 +280,22 @@ def test_the_sheet_keeps_a_real_one_dataset_vocabulary() -> None:
 
     assert [option.value for option in entry.vocabulary] == ["EDAUD_realid"]
     assert entry.vocabulary_note is None
+
+
+def test_excluded_species_omits_duplicate_vocab_when_included_species_matches() -> None:
+    leaves = _phyletic_profile()[:30]
+    sheet = {
+        e.name: e
+        for e in build_sheet(
+            [_param("included_species", leaves), _param("excluded_species", leaves)],
+            query="",
+        )
+    }
+
+    assert len(sheet["included_species"].vocabulary) == len(leaves)
+    excluded = sheet["excluded_species"]
+    assert excluded.vocabulary == []
+    assert excluded.vocabulary_total == len(leaves)
+    assert excluded.vocabulary_note is not None
+    assert "included_species" in excluded.vocabulary_note
+    assert "query='<keyword>'" in excluded.vocabulary_note

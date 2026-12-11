@@ -36,18 +36,29 @@ class SheetEntry(CamelModel):
 
 
 def _note(
-    info: ParameterInfo, shown: int, total: int, facets: list[FilterFacet]
+    info: ParameterInfo,
+    shown: int,
+    total: int,
+    facets: list[FilterFacet],
+    *,
+    duplicate_of: str | None = None,
 ) -> str | None:
     parts: list[str] = []
     # An empty vocabulary offers nothing, so its note is the reason it is empty.
-    if not shown and info.allowed_values_note:
-        parts.append(info.allowed_values_note)
-    if total > shown:
+    if duplicate_of is not None:
         parts.append(
-            f"{total} values; the {shown} most relevant to the request by name are "
-            f"shown. If the value you need is absent, read {info.name} again with "
-            f"query='<keyword>' before deciding it does not exist."
+            f"Uses the same species and clade codes as {duplicate_of} ({total} "
+            f"values); read {info.name} with query='<keyword>' if needed."
         )
+    else:
+        if not shown and info.allowed_values_note:
+            parts.append(info.allowed_values_note)
+        if total > shown:
+            parts.append(
+                f"{total} values; the {shown} most relevant to the request by name "
+                f"are shown. If the value you need is absent, read {info.name} again "
+                f"with query='<keyword>' before deciding it does not exist."
+            )
     cut = cut_facets_note(info.name, info.facets(), facets)
     if cut:
         parts.append(cut)
@@ -62,16 +73,34 @@ def _note(
     return " ".join(parts) or None
 
 
-def build_sheet(infos: list[ParameterInfo], *, query: str) -> list[SheetEntry]:
+def _shared_phyletic_peer(
+    info: ParameterInfo, options: list[VocabOption], by_name: dict[str, ParameterInfo]
+) -> str | None:
+    if info.name != "excluded_species" or not options:
+        return None
+    peer = by_name.get("included_species")
+    if peer is None or peer.vocabulary() != options:
+        return None
+    return peer.name
+
+
+def build_sheet(
+    infos: list[ParameterInfo],
+    *,
+    query: str,
+    facet_limit: int | None = None,
+) -> list[SheetEntry]:
     """Every parameter a value can be proposed for. A vocabulary over
     ``DIRECT_MAX`` is shortlisted. A site-set parameter is never listed."""
+    by_name = {info.name: info for info in infos}
     entries: list[SheetEntry] = []
     for info in infos:
         if info.site_set:
             continue
         options = info.vocabulary()
-        shown = shortlist(options, query)
-        facets = shown_facets(info.facets(), query)
+        duplicate_of = _shared_phyletic_peer(info, options, by_name)
+        shown = [] if duplicate_of is not None else shortlist(options, query)
+        facets = shown_facets(info.facets(), query, max_members=facet_limit)
         entries.append(
             SheetEntry(
                 name=info.name,
@@ -88,7 +117,9 @@ def build_sheet(infos: list[ParameterInfo], *, query: str) -> list[SheetEntry]:
                 depends_on=list(info.stated_parents),
                 vocabulary=shown,
                 vocabulary_total=len(options),
-                vocabulary_note=_note(info, len(shown), len(options), facets),
+                vocabulary_note=_note(
+                    info, len(shown), len(options), facets, duplicate_of=duplicate_of
+                ),
                 filter_facets=facets,
             )
         )
