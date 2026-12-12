@@ -30,8 +30,10 @@ class _EpmcResultList(BaseModel):
 class _EpmcResponse(BaseModel):
     """Top-level envelope for the Europe PMC search response."""
 
-    model_config = ConfigDict(extra="ignore")
-    result_list: _EpmcResultList = Field(default_factory=_EpmcResultList)
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    result_list: _EpmcResultList = Field(
+        default_factory=_EpmcResultList, alias="resultList"
+    )
 
 
 class EuropePmcClient(StandardClient):

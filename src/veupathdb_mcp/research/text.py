@@ -43,6 +43,62 @@ BROWSER_USER_AGENT = (
 )
 
 
+_BOOLEAN_QUERY_TOKENS = frozenset({"AND", "OR", "NOT"})
+_RELAX_FILLER_TOKENS = frozenset(
+    {
+        "analysis",
+        "analyses",
+        "candidate",
+        "candidates",
+        "gene",
+        "genes",
+        "novel",
+        "potential",
+        "protein",
+        "proteins",
+        "review",
+        "reviews",
+        "study",
+        "studies",
+    }
+)
+_MIN_QUERY_TOKENS = 2
+_STRICT_RELAX_THRESHOLD = 5
+
+
+def _has_structured_syntax(query: str) -> bool:
+    if any(ch in query for ch in ('"', "(", ")", "[", "]")):
+        return True
+    return any(tok in _BOOLEAN_QUERY_TOKENS for tok in query.split())
+
+
+def dedupe_query_terms(query: str) -> str:
+    """Collapse case-insensitive duplicate plain words while keeping query order."""
+    if _has_structured_syntax(query):
+        return query
+    seen: set[str] = set()
+    kept: list[str] = []
+    for token in query.split():
+        key = token.casefold()
+        if key not in seen:
+            seen.add(key)
+            kept.append(token)
+    return " ".join(kept)
+
+
+def relax_strict_query(query: str) -> str | None:
+    """Drop generic filler words from over-long plain strict-AND queries."""
+    if _has_structured_syntax(query):
+        return None
+    tokens = query.split()
+    if len(tokens) <= _STRICT_RELAX_THRESHOLD:
+        return None
+    kept = [tok for tok in tokens if tok.casefold() not in _RELAX_FILLER_TOKENS]
+    if len(kept) < _MIN_QUERY_TOKENS or len(kept) == len(tokens):
+        return None
+    return " ".join(kept)
+
+
 def has_search_terms(query: str) -> bool:
     """A query names a term when it holds a letter or a digit."""
     return any(ch.isalnum() for ch in query)

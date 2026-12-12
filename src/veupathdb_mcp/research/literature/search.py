@@ -35,7 +35,11 @@ from veupathdb_mcp.research.settings import (
     DEFAULT_MAX_RETRIES,
     DEFAULT_TIMEOUT_SECONDS,
 )
-from veupathdb_mcp.research.text import has_search_terms
+from veupathdb_mcp.research.text import (
+    dedupe_query_terms,
+    has_search_terms,
+    relax_strict_query,
+)
 
 
 class LiteratureSearchService:
@@ -84,7 +88,7 @@ class LiteratureSearchService:
         if error is not None:
             return error
 
-        q = query.strip()
+        q = dedupe_query_terms(query.strip())
         limit = max(1, min(int(limit or 5), 25))
         abstract_max_chars = max(
             200, min(int(options.abstract_max_chars or 2000), 10000)
@@ -251,12 +255,27 @@ class LiteratureSearchService:
             abstract_max_chars=abstract_max_chars,
         )
 
+        relaxed_query = relax_strict_query(query)
+
         async def _safe(
             name: str,
             coro: collections.abc.Awaitable[SearchResponse],
         ) -> tuple[str, SourcePayload]:
             try:
                 res = await coro
+                if (
+                    not res.results
+                    and name in ("pubmed", "europepmc")
+                    and relaxed_query is not None
+                ):
+                    _, retry_coro = self._make_source_task(
+                        name=name,
+                        query=relaxed_query,
+                        limit=limit,
+                        include_abstract=include_abstract,
+                        abstract_max_chars=abstract_max_chars,
+                    )
+                    res = await retry_coro
                 return (
                     name,
                     SourcePayload(

@@ -75,16 +75,17 @@ _INDEXED_SOURCES = ("europepmc", "pubmed")
 
 
 def _indexed_sources_quiet_sentence(statuses: list[SourceStatus]) -> str:
-    """Say when the two indexed sources returned nothing while others answered."""
+    """Explain strict-AND behavior when Europe PMC or PubMed returned nothing."""
     by_source = {status.source: status for status in statuses}
     indexed = [by_source[name] for name in _INDEXED_SOURCES if name in by_source]
     quiet = indexed and all(s.results == 0 and not s.error for s in indexed)
-    others = any(s.results for s in statuses if s.source not in _INDEXED_SOURCES)
-    if not (quiet and others):
+    if not quiet:
         return ""
     return (
-        "Europe PMC and PubMed returned nothing for this query. They match every "
-        "term, so a shorter query of two or three terms reaches them."
+        "Europe PMC and PubMed returned nothing for this query because they AND "
+        "every term. Try a shorter query of 3-5 terms on one gene or topic, or "
+        "join alternative genes with OR (for example, 'Plasmodium falciparum "
+        "(CyRPA OR MSP5) vaccine')."
     )
 
 
@@ -200,6 +201,9 @@ async def literature_search(
     filters: LiteratureFilters = DEFAULT_FILTERS,
 ) -> LiteratureSearchOut:
     """Search scientific literature and return ranked papers with their sources.
+
+    PubMed and Europe PMC implicitly AND every term, so keep queries focused on
+    one gene or topic (3-5 terms) or join alternative genes with OR.
 
     Args:
         query: Literature search query.

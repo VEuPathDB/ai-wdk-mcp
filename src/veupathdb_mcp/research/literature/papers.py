@@ -49,7 +49,7 @@ class _S2ExternalIds(BaseModel):
 class SemanticScholarRawPaper(BaseModel):
     """Raw paper from the Semantic Scholar API."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
     title: str = ""
     year: int | None = None
@@ -57,7 +57,7 @@ class SemanticScholarRawPaper(BaseModel):
     abstract: str | None = None
     authors: list[_S2Author] = Field(default_factory=list)
     journal: _S2Journal | None = None
-    external_ids: _S2ExternalIds | None = Field(None)
+    external_ids: _S2ExternalIds | None = Field(None, alias="externalIds")
 
     def to_parsed_paper(self) -> ParsedPaper:
         title = (self.title or "").strip()
@@ -97,6 +97,11 @@ class _OAHostVenue(BaseModel):
     display_name: str = ""
 
 
+class _OAPrimaryLocation(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    source: _OAHostVenue | None = None
+
+
 class OpenAlexRawWork(BaseModel):
     """Raw work from the OpenAlex API.
 
@@ -111,6 +116,7 @@ class OpenAlexRawWork(BaseModel):
     id: str | None = None
     authorships: list[_OAAuthorship] = Field(default_factory=list)
     host_venue: _OAHostVenue | None = None
+    primary_location: _OAPrimaryLocation | None = None
     abstract_inverted_index: dict[str, list[int]] | None = None
 
     @field_validator("doi", mode="after")
@@ -138,9 +144,14 @@ class OpenAlexRawWork(BaseModel):
         author_names = [
             a.author.display_name for a in self.authorships if a.author.display_name
         ]
+        source_venue = (
+            self.primary_location.source
+            if self.primary_location and self.primary_location.source
+            else self.host_venue
+        )
         journal_name = (
-            self.host_venue.display_name.strip()
-            if self.host_venue and self.host_venue.display_name
+            source_venue.display_name.strip()
+            if source_venue and source_venue.display_name
             else None
         )
         abstract = self._reconstruct_abstract()
@@ -225,15 +236,29 @@ class EuropePmcRawResult(BaseModel):
     ``"2020-2021"``, which has no single year.
     """
 
-    model_config = ConfigDict(extra="ignore", coerce_numbers_to_str=False)
+    model_config = ConfigDict(
+        extra="ignore", coerce_numbers_to_str=False, populate_by_name=True
+    )
 
     title: str = ""
-    pub_year: int | None = Field(None)
+    pub_year: int | None = Field(None, alias="pubYear")
     doi: str | None = None
     pmid: str | None = None
-    author_string: str | None = Field(None)
-    journal_title: str | None = Field(None)
-    abstract_text: str | None = Field(None)
+    author_string: str | None = Field(None, alias="authorString")
+    journal_title: str | None = Field(None, alias="journalTitle")
+    abstract_text: str | None = Field(None, alias="abstractText")
+
+    @field_validator("pub_year", mode="before")
+    @classmethod
+    def _coerce_single_year(cls, value: object) -> int | None:
+        if isinstance(value, bool) or value is None:
+            return None
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str):
+            trimmed = value.strip()
+            return int(trimmed) if trimmed.isdigit() else None
+        return None
 
     def to_parsed_paper(self) -> ParsedPaper:
         title = (self.title or "").strip()
