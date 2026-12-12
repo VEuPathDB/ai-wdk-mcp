@@ -137,3 +137,101 @@ async def test_a_failed_call_never_names_the_key(
 
     assert "secret-ncbi-key" not in str(refused.value)
     assert "api_key=***" in str(refused.value)
+
+
+_EFETCH_XML = """\
+<?xml version="1.0" encoding="UTF-8"?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation Status="MEDLINE" Owner="NLM">
+      <PMID Version="1">40360613</PMID>
+      <Article>
+        <Abstract>
+          <AbstractText Label="BACKGROUND">Pf41 is a secreted merozoite protein.</AbstractText>
+          <AbstractText Label="RESULTS">Low nucleotide diversity was observed across isolates.</AbstractText>
+        </Abstract>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation Status="PubMed-not-MEDLINE" Owner="NLM">
+      <PMID Version="1">40360614</PMID>
+      <Article></Article>
+    </MedlineCitation>
+  </PubmedArticle>
+</PubmedArticleSet>
+"""
+
+
+class _AbstractStubResponse:
+    def __init__(self, *, payload: JsonValue | None = None, text: str = "") -> None:
+        self._payload = payload
+        self.text = text
+
+    def raise_for_status(self) -> None:
+        return
+
+    def json(self) -> JsonValue:
+        return self._payload
+
+
+class _AbstractStubClient:
+    def __init__(self, *, timeout: float, headers: dict[str, str]) -> None:
+        del timeout, headers
+
+    async def __aenter__(self) -> "_AbstractStubClient":
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> bool:
+        return False
+
+    async def get(self, url: str, params: dict[str, str]) -> _AbstractStubResponse:
+        del params
+        if "esearch" in url:
+            return _AbstractStubResponse(
+                payload={"esearchresult": {"idlist": ["40360613", "40360614"]}}
+            )
+        if "esummary" in url:
+            return _AbstractStubResponse(
+                payload={
+                    "result": {
+                        "uids": ["40360613", "40360614"],
+                        "40360613": {
+                            "title": "Pf41 vaccine candidate diversity",
+                            "pubdate": "2025",
+                            "fulljournalname": "Scientific reports",
+                            "authors": [{"name": "Sane R"}],
+                        },
+                        "40360614": {
+                            "title": "Study without abstract",
+                            "pubdate": "2025",
+                            "fulljournalname": "Malaria journal",
+                            "authors": [{"name": "Doe J"}],
+                        },
+                    }
+                }
+            )
+        return _AbstractStubResponse(text=_EFETCH_XML)
+
+
+async def test_efetch_extracts_multisection_abstract_from_versioned_pmid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(pubmed.httpx, "AsyncClient", _AbstractStubClient)
+
+    response = await PubmedClient().search(
+        "Pf41", limit=2, include_abstract=True, abstract_max_chars=500
+    )
+
+    with_abs, without_abs = response.results
+    assert with_abs.abstract is not None
+    assert "Pf41 is a secreted merozoite protein." in with_abs.abstract
+    assert "Low nucleotide diversity was observed across isolates." in with_abs.abstract
+    assert with_abs.journal_title == "Scientific reports"
+    assert without_abs.abstract is None
+    assert without_abs.snippet is None

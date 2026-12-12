@@ -18,6 +18,7 @@ from veupathdb_mcp.research.literature.papers import CrossRefRawWork, ParsedPape
 from veupathdb_mcp.research.settings import get_research_settings
 
 _SERVICE = "CrossRef"
+_WORK_TYPE_FILTER = "type:journal-article,type:posted-content,type:proceedings-article,type:book-chapter"
 
 
 def _user_agent(mailbox: str) -> str:
@@ -46,7 +47,7 @@ class CrossrefClient(StandardClient):
 
     async def _fetch_raw(self, query: str, *, limit: int) -> list[JsonValue]:
         url = "https://api.crossref.org/works"
-        params = {"query": query, "rows": str(limit)}
+        params = {"query": query, "rows": str(limit), "filter": _WORK_TYPE_FILTER}
         mailbox = get_research_settings().crossref_mailto.strip()
         headers = {"User-Agent": _user_agent(mailbox)}
         try:
@@ -69,9 +70,12 @@ class CrossrefClient(StandardClient):
         self, raw: JsonValue, *, abstract_max_chars: int
     ) -> tuple[ParsedPaper, Citation] | None:
         try:
-            parsed = CrossRefRawWork.model_validate(raw).to_parsed_paper()
+            raw_work = CrossRefRawWork.model_validate(raw)
         except ValidationError, TypeError:
             return None
+        if raw_work.work_type == "peer-review":
+            return None
+        parsed = raw_work.to_parsed_paper()
 
         citation = Citation(
             id=_new_citation_id("crossref"),

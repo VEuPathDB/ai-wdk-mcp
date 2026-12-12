@@ -200,6 +200,7 @@ class CrossRefRawWork(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    work_type: str | None = Field(None, alias="type")
     title: list[str] = Field(default_factory=list)
     doi: str | None = Field(None, alias="DOI")
     url: str | None = Field(None, alias="URL")

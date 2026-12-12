@@ -34,6 +34,52 @@ _BACKOFF_BASE_S = 1.0
 
 _SERVICE = "PubMed"
 
+_ARTICLE_BLOCK = re.compile(
+    r"<PubmedArticle>(.*?)</PubmedArticle>", re.IGNORECASE | re.DOTALL
+)
+_MEDLINE_PMID = re.compile(
+    r"<MedlineCitation[^>]*>.*?<PMID(?:\s+[^>]*)?>\s*([^<\s]+)\s*</PMID>",
+    re.IGNORECASE | re.DOTALL,
+)
+_ABSTRACT_BLOCK = re.compile(
+    r"<Abstract(?:\s+[^>]*)?>(.*?)</Abstract>", re.IGNORECASE | re.DOTALL
+)
+_ABSTRACT_SECTION = re.compile(
+    r"<AbstractText(?:\s+([^>]*))?>(.*?)</AbstractText>",
+    re.IGNORECASE | re.DOTALL,
+)
+_LABEL_ATTR = re.compile(r'Label\s*=\s*"([^"]+)"', re.IGNORECASE)
+
+
+def _extract_pubmed_abstracts(xml: str, wanted_pmids: set[str]) -> dict[str, str]:
+    """Extract concatenated multi-section abstracts keyed by article PMID."""
+    abstracts: dict[str, str] = {}
+    for article_match in _ARTICLE_BLOCK.finditer(xml):
+        article_xml = article_match.group(1)
+        pmid_match = _MEDLINE_PMID.search(article_xml)
+        if pmid_match is None:
+            continue
+        pmid = pmid_match.group(1).strip()
+        if pmid not in wanted_pmids or pmid in abstracts:
+            continue
+        abs_match = _ABSTRACT_BLOCK.search(article_xml)
+        if abs_match is None:
+            continue
+        parts: list[str] = []
+        for sec_match in _ABSTRACT_SECTION.finditer(abs_match.group(1)):
+            attrs = sec_match.group(1) or ""
+            body = strip_tags(sec_match.group(2))
+            if not body:
+                continue
+            label_match = _LABEL_ATTR.search(attrs)
+            parts.append(
+                f"{label_match.group(1).strip()}: {body}" if label_match else body
+            )
+        if parts:
+            abstracts[pmid] = " ".join(parts)
+    return abstracts
+
+
 # PubMed response envelope models.
 
 
@@ -180,14 +226,7 @@ class PubmedClient(BaseClient):
                     )
                     efetch.raise_for_status()
                     xml = efetch.text or ""
-                    for pmid in pmids:
-                        m = re.search(
-                            rf"<PMID>{re.escape(pmid)}</PMID>.*?<Abstract>.*?<AbstractText[^>]*>(.*?)</AbstractText>",
-                            xml,
-                            flags=re.IGNORECASE | re.DOTALL,
-                        )
-                        if m:
-                            abstracts_by_pmid[pmid] = strip_tags(m.group(1))
+                    abstracts_by_pmid = _extract_pubmed_abstracts(xml, set(pmids))
         except httpx.HTTPError as exc:
             told = str(exc).replace(key, "***") if key else str(exc)
             raise ExternalServiceError(_SERVICE, told) from exc
@@ -227,7 +266,7 @@ class PubmedClient(BaseClient):
             else None
         )
         parsed.abstract = abstract
-        parsed.snippet = abstract or parsed.journal_title
+        parsed.snippet = abstract
 
         citation = Citation(
             id=_new_citation_id("pubmed"),

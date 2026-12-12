@@ -83,3 +83,62 @@ async def test_without_a_mailbox_the_call_names_none(
     await CrossrefClient().search("kinase", limit=2, abstract_max_chars=200)
 
     assert recorded == [{"User-Agent": "veupathdb-research-mcp/1.0"}]
+
+
+class _PeerReviewFilteringClient(_RecordingClient):
+    captured_params: ClassVar[list[dict[str, str]]] = []
+    payload: ClassVar[JsonValue] = {"message": {"items": []}}
+
+    async def get(
+        self,
+        url: str,
+        params: dict[str, str],
+        follow_redirects: bool,
+    ) -> _StubResponse:
+        del url, follow_redirects
+        _PeerReviewFilteringClient.captured_params.append(params)
+
+        class _PayloadResponse:
+            @staticmethod
+            def raise_for_status() -> None:
+                return
+
+            @staticmethod
+            def json() -> JsonValue:
+                return _PeerReviewFilteringClient.payload
+
+        return _PayloadResponse()
+
+
+async def test_crossref_skips_peer_reviews_and_requests_article_filter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _PeerReviewFilteringClient.captured_params = []
+    _PeerReviewFilteringClient.payload = {
+        "message": {
+            "items": [
+                {
+                    "type": "peer-review",
+                    "title": ['Peer Review #3 of "Malaria vaccine"'],
+                    "DOI": "10.7287/peerj.2855/reviews/3",
+                },
+                {
+                    "type": "journal-article",
+                    "title": ["Plasmodium falciparum P41 vaccine candidate"],
+                    "DOI": "10.1000/p41",
+                    "container-title": ["Malaria Journal"],
+                    "published-online": {"date-parts": [[2025, 1, 10]]},
+                },
+            ]
+        }
+    }
+    monkeypatch.setattr(crossref.httpx, "AsyncClient", _PeerReviewFilteringClient)
+
+    response = await CrossrefClient().search(
+        "P41 vaccine", limit=5, abstract_max_chars=300
+    )
+
+    assert len(response.results) == 1
+    assert response.results[0].title == "Plasmodium falciparum P41 vaccine candidate"
+    assert _PeerReviewFilteringClient.captured_params
+    assert "filter" in _PeerReviewFilteringClient.captured_params[0]
