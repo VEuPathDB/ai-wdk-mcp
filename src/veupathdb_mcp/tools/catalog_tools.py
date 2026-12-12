@@ -142,23 +142,30 @@ async def list_transforms(
 
 async def lookup_phyletic_codes(
     site_id: str,
-    query: str,
+    query: str = "",
     record_type: str = "transcript",
+    parent_code: str | None = None,
 ) -> JSONObject:
     """Look up species and clade codes: the ones GenesByOrthologPattern's species
     lists accept, or on OrthoMCL the ones a phyletic_expression names.
 
     Each match gives its code, its label, leaf (true for one genome) and
     genomes, the number of genomes under it. species groups the genomes the query
-    names by species, so the strains of one species are listed together.
+    names by species, so the strains of one species are listed together. Pass
+    parent_code to browse direct children of a clade (or omit both query and
+    parent_code to list top-level clades).
 
     Args:
         site_id: VEuPathDB site, for example 'plasmodb' or 'orthomcl'.
-        query: Species or clade name, for example 'falciparum' or 'Apicomplexa'.
+        query: Species, common name (e.g. 'human', 'yeast', 'mosquitoes'), or
+            clade name, for example 'falciparum' or 'Apicomplexa'.
         record_type: Record type. Gene searches are 'transcript'.
+        parent_code: Optional parent clade code to list immediate children of.
     """
     return payload_or_error(
-        await parameters.lookup_phyletic_codes(site_id, record_type, query)
+        await parameters.lookup_phyletic_codes(
+            site_id, record_type, query, parent_code=parent_code
+        )
     )
 
 

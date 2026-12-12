@@ -11,6 +11,7 @@ from veupathdb.domain.parameters import (
     NO_CONSTRAINT_PATTERN,
     PHYLETIC_EXPRESSION_PARAM,
     PHYLETIC_LIST_PARAMS,
+    PHYLETIC_ROOT_CODE,
     SHOWN_CANDIDATES,
     ParamValue,
     PhyleticBinding,
@@ -29,6 +30,7 @@ from veupathdb.errors import (
     VEuPathDBError,
     VEuPathDBErrorCode,
 )
+from veupathdb.model import CamelModel
 from veupathdb.wdk import (
     WDKParameter,
     phyletic_tree_of,
@@ -62,6 +64,39 @@ logger = get_logger(__name__)
 
 # The tree holds hundreds of entries, so the response returns only the best matches.
 _MAX_TREE_MATCHES = 20
+_MAX_SPECIES_SAMPLE = 15
+_MAX_OVERLAP_SAMPLE = 5
+
+_COMMON_TAXON_ALIASES: dict[str, tuple[str, ...]] = {
+    "human": ("Homo sapiens",),
+    "humans": ("Homo sapiens",),
+    "mouse": ("Mus musculus",),
+    "mice": ("Mus musculus",),
+    "rat": ("Rattus norvegicus", "Rattus"),
+    "rats": ("Rattus norvegicus", "Rattus"),
+    "yeast": ("Saccharomyces cerevisiae", "Saccharomyces", "Saccharomycetales"),
+    "yeasts": ("Saccharomyces cerevisiae", "Saccharomyces", "Saccharomycetales"),
+    "mammal": ("Mammalia",),
+    "mammals": ("Mammalia",),
+    "vertebrate": ("Vertebrata", "Chordata", "Metazoa"),
+    "vertebrates": ("Vertebrata", "Chordata", "Metazoa"),
+    "fungi": ("Fungi",),
+    "fungus": ("Fungi",),
+    "bacteria": ("Bacteria",),
+    "bacterial": ("Bacteria",),
+    "archaea": ("Archaea",),
+    "archaeal": ("Archaea",),
+    "plant": ("Viridiplantae", "Plantae"),
+    "plants": ("Viridiplantae", "Plantae"),
+    "apicomplexan": ("Apicomplexa",),
+    "apicomplexans": ("Apicomplexa",),
+    "kinetoplastid": ("Kinetoplastida", "Trypanosomatidae"),
+    "kinetoplastids": ("Kinetoplastida", "Trypanosomatidae"),
+    "insect": ("Insecta", "Diptera"),
+    "insects": ("Insecta", "Diptera"),
+    "mosquito": ("Culicidae", "Anopheles", "Aedes", "Culex"),
+    "mosquitoes": ("Culicidae", "Anopheles", "Aedes", "Culex"),
+}
 
 PhyleticProposals = Mapping[str, str | None]
 
@@ -343,12 +378,55 @@ def derive_phyletic_overrides(
 def _named_nodes(tree: PhyleticTree, query: str) -> list[PhyleticNode]:
     known = {word for node in tree.nodes() for word in _words(node.label)}
     asked = [word for word in _words(query) if word in known]
-    if not asked:
-        return []
+    matched: list[PhyleticNode] = []
+    seen: set[str] = set()
+    if asked:
+        for node in tree.nodes():
+            words = _words(node.label)
+            if all(word in words for word in asked) and node.code not in seen:
+                seen.add(node.code)
+                matched.append(node)
+    for word in _words(query):
+        for target in _COMMON_TAXON_ALIASES.get(word, ()):
+            target_words = _words(target)
+            for node in tree.nodes():
+                words = _words(node.label)
+                if target_words and target_words <= words and node.code not in seen:
+                    seen.add(node.code)
+                    matched.append(node)
+    return matched
+
+
+def _node_entry(
+    tree: PhyleticTree, node: PhyleticNode, *, include_children: bool = False
+) -> JSONObject:
+    entry: JSONObject = {
+        "code": node.code,
+        "label": node.label,
+        "leaf": not node.clade,
+        "genomes": len(tree.genomes_under([node.code])),
+    }
+    if include_children:
+        entry["childCount"] = len(node.children)
+    return entry
+
+
+def _find_node(tree: PhyleticTree, code: str) -> PhyleticNode | None:
+    nodes = list(tree.nodes())
+    exact = next((node for node in nodes if node.code == code), None)
+    if exact is not None:
+        return exact
+    folded = code.casefold()
+    return next((node for node in nodes if node.code.casefold() == folded), None)
+
+
+def _species_entries(
+    tree: PhyleticTree, nodes: Sequence[PhyleticNode]
+) -> list[JSONObject]:
+    genomes = [node.code for node in nodes if not node.clade]
     return [
-        node
-        for node in tree.nodes()
-        if all(word in _words(node.label) for word in asked)
+        {"species": group.species, "genomes": list(group.genomes)}
+        for group in tree.species_groups(genomes)
     ]
 
 
@@ -357,33 +435,130 @@ async def _match_phyletic_entries(
 ) -> tuple[list[JSONObject], list[JSONObject]]:
     """The matches and the species they name.
 
-    The matches are every node whose label holds each query word some label holds,
-    in tree order, then the nodes nearest the query by semantic similarity up to
-    the cap. A list of strains is only usable whole, so a label match is never
-    capped. The species group the genomes of the label matches only.
+    An empty query returns top-level roots for tree browsing. Otherwise the
+    matches are every node whose label holds each query word some label holds or
+    matches a tree-anchored common-name alias, in tree order, then the nodes
+    nearest the query by semantic similarity up to the cap. The species group
+    the genomes of the label matches only.
     """
     nodes = list(tree.nodes())
     if not nodes:
         return [], []
+    if not query.strip():
+        return (
+            [_node_entry(tree, root, include_children=True) for root in tree.roots],
+            _species_entries(tree, tree.roots),
+        )
     named = _named_nodes(tree, query)
     held = {node.code for node in named}
     ranked = await _rank_by_semantic_similarity(query, nodes)
     nearest = [node for node in ranked if node.code not in held]
-    matches: list[JSONObject] = [
-        {
-            "code": node.code,
-            "label": node.label,
-            "leaf": not node.clade,
-            "genomes": len(tree.genomes_under([node.code])),
+    shown = [*named, *nearest[: max(_MAX_TREE_MATCHES - len(named), 0)]]
+    return [_node_entry(tree, node) for node in shown], _species_entries(tree, named)
+
+
+def _browse_parent(
+    tree: PhyleticTree, parent_code: str, query: str, hint: str
+) -> JSONObject | ToolErrorPayload:
+    if parent_code == PHYLETIC_ROOT_CODE:
+        children = list(tree.roots)
+        parent_info: JSONObject = {
+            "code": PHYLETIC_ROOT_CODE,
+            "label": "All taxa",
+            "leaf": False,
+            "genomes": len(tree.genomes_under([PHYLETIC_ROOT_CODE])),
+            "childCount": len(children),
         }
-        for node in [*named, *nearest[: max(_MAX_TREE_MATCHES - len(named), 0)]]
+    else:
+        node = _find_node(tree, parent_code)
+        if node is None:
+            top = ", ".join(root.code for root in tree.roots)
+            return tool_error(
+                VEuPathDBErrorCode.VALIDATION_ERROR,
+                f"Unknown phyletic parent code '{parent_code}'. Top-level codes: {top}.",
+            )
+        children = list(node.children)
+        parent_info = _node_entry(tree, node, include_children=True)
+    matches = [_node_entry(tree, child, include_children=True) for child in children]
+    species = _species_entries(tree, children)
+    return {
+        "parent": parent_info,
+        "query": query,
+        "matches": cast("JsonValue", matches),
+        "species": cast("JsonValue", species),
+        "total": len(matches),
+        "hint": hint,
+    }
+
+
+class PhyleticSelectionSummary(CamelModel):
+    """How included and excluded phyletic terms resolve against the site's tree."""
+
+    included_codes: list[str] = Field(default_factory=list)
+    excluded_codes: list[str] = Field(default_factory=list)
+    included_genome_count: int = 0
+    excluded_genome_count: int = 0
+    included_species_sample: list[str] = Field(default_factory=list)
+    excluded_species_sample: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+def describe_phyletic_selection(
+    tree: PhyleticTree,
+    included_species: Sequence[str] | str,
+    excluded_species: Sequence[str] | str,
+) -> PhyleticSelectionSummary:
+    """Resolve included and excluded species terms against ``tree`` with genome
+    counts, species samples, and conflict/unknown warnings."""
+    inc_prop: str | list[str] = (
+        included_species
+        if isinstance(included_species, str)
+        else list(included_species)
+    )
+    exc_prop: str | list[str] = (
+        excluded_species
+        if isinstance(excluded_species, str)
+        else list(excluded_species)
+    )
+    inc = tree.resolve_terms(inc_prop)
+    exc = tree.resolve_terms(exc_prop)
+    inc_genomes = tree.genomes_under(inc.codes)
+    exc_genomes = tree.genomes_under(exc.codes)
+    inc_species = [g.species for g in tree.species_groups(inc.codes)][
+        :_MAX_SPECIES_SAMPLE
     ]
-    genomes = [node.code for node in named if not node.clade]
-    species: list[JSONObject] = [
-        {"species": group.species, "genomes": list(group.genomes)}
-        for group in tree.species_groups(genomes)
+    exc_species = [g.species for g in tree.species_groups(exc.codes)][
+        :_MAX_SPECIES_SAMPLE
     ]
-    return matches, species
+    warnings: list[str] = []
+    if inc.unknown:
+        warnings.append(
+            f"Unknown included species/clade terms: {', '.join(inc.unknown)}."
+        )
+    if exc.unknown:
+        warnings.append(
+            f"Unknown excluded species/clade terms: {', '.join(exc.unknown)}."
+        )
+    overlap = sorted(inc_genomes & exc_genomes)
+    if overlap:
+        shown = ", ".join(overlap[:_MAX_OVERLAP_SAMPLE])
+        suffix = "..." if len(overlap) > _MAX_OVERLAP_SAMPLE else ""
+        warnings.append(
+            f"{len(overlap)} genome(s) appear in both included and excluded sets ({shown}{suffix})."
+        )
+    if not inc.codes and not exc.codes and not inc.unknown and not exc.unknown:
+        warnings.append(
+            "No included or excluded species resolved; phyletic constraint is empty."
+        )
+    return PhyleticSelectionSummary(
+        included_codes=inc.codes,
+        excluded_codes=exc.codes,
+        included_genome_count=len(inc_genomes),
+        excluded_genome_count=len(exc_genomes),
+        included_species_sample=inc_species,
+        excluded_species_sample=exc_species,
+        warnings=warnings,
+    )
 
 
 def _words(text: str) -> set[str]:
@@ -434,10 +609,12 @@ async def genome_names(site_id: str) -> dict[str, str]:
 async def lookup_phyletic_codes(
     site_id: str,
     record_type: str,
-    query: str,
+    query: str = "",
+    *,
+    parent_code: str | None = None,
 ) -> JSONObject | ToolErrorPayload:
-    """Searches the phyletic species and clade codes by name: OrthoMCL's taxonomy on
-    a site that serves it, and the profile search's tree elsewhere."""
+    """Searches the phyletic species and clade codes by name or parent clade:
+    OrthoMCL's taxonomy on a site that serves it, and the profile search's tree elsewhere."""
     try:
         if await serves_ortho_taxonomy(site_id):
             tree = await ortho_taxonomy(site_id)
@@ -451,9 +628,10 @@ async def lookup_phyletic_codes(
             )
             tree = phyletic_tree_of(response.search_data.parameters or [])
             hint = LOOKUP_HINT
-        matches, species = await _match_phyletic_entries(
-            PhyleticTree() if tree is None else tree, query
-        )
+        effective_tree = PhyleticTree() if tree is None else tree
+        if parent_code is not None:
+            return _browse_parent(effective_tree, parent_code, query, hint)
+        matches, species = await _match_phyletic_entries(effective_tree, query)
 
         return {
             "query": query,

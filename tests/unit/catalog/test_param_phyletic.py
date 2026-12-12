@@ -37,13 +37,16 @@ from veupathdb_mcp.catalog.param_phyletic import (
     LOOKUP_HINT,
     PhyleticListError,
     PhyleticNoSelection,
+    PhyleticSelectionSummary,
     PhyleticUnresolvedProposal,
     derive_phyletic_overrides,
+    describe_phyletic_selection,
     genome_names,
     is_phyletic_sheet,
     lookup_phyletic_codes,
 )
 from veupathdb_mcp.embeddings.embedder import EmbeddingUnavailableError
+from veupathdb_mcp.tool_errors import ToolErrorPayload
 
 from .conftest import param_info, vocab, vocab_terms, wdk_search_response
 
@@ -550,3 +553,80 @@ def test_a_conflict_refusal_names_both_parameters() -> None:
         refused.detail
     )
     assert "lists" not in f"{refused.title} {refused.detail}"
+
+
+@pytest.mark.usefixtures("orthomcl")
+async def test_parent_code_browsing_and_empty_query_browse() -> None:
+    top = await lookup_phyletic_codes("orthomcl", "group")
+    assert top["total"] > 0
+    assert all("childCount" in m for m in top["matches"])
+
+    apic = await lookup_phyletic_codes("orthomcl", "group", parent_code="APIC")
+    assert apic["parent"]["code"] == "APIC"
+    assert apic["total"] > 0
+    assert all("code" in m and "genomes" in m for m in apic["matches"])
+
+    leaf = await lookup_phyletic_codes("orthomcl", "group", parent_code="pfal")
+    assert leaf["parent"]["code"] == "pfal"
+    assert leaf["matches"] == []
+
+    unknown = await lookup_phyletic_codes("orthomcl", "group", parent_code="NO_SUCH")
+    assert isinstance(unknown, ToolErrorPayload)
+    assert unknown.code == "VALIDATION_ERROR"
+    assert "Unknown phyletic parent code 'NO_SUCH'" in unknown.message
+
+
+async def test_common_name_aliases_are_anchored_to_the_tree(
+    monkeypatch: pytest.MonkeyPatch, plasmodb: list[str]
+) -> None:
+    async def _details(
+        ctx: SearchContext, *, record_types: list[WDKRecordType]
+    ) -> tuple[WDKSearchResponse, None]:
+        del record_types
+        return wdk_search_response(ctx.search_name, _phyletic_params()), None
+
+    monkeypatch.setattr(param_phyletic, "fetch_search_details", _details)
+
+    human = await lookup_phyletic_codes("plasmodb", "transcript", "human")
+    assert isinstance(human, dict)
+    assert human["matches"][0]["code"] == "hsap"
+    assert human["species"] == [{"species": "Homo sapiens", "genomes": ["hsap"]}]
+
+    mammals = await lookup_phyletic_codes("plasmodb", "transcript", "mammals")
+    assert isinstance(mammals, dict)
+    assert mammals["matches"][0]["code"] == "MAMM"
+
+    absent = await lookup_phyletic_codes("plasmodb", "transcript", "mosquitoes")
+    assert isinstance(absent, dict)
+    assert absent["species"] == []
+    assert all("Culicidae" not in m["label"] for m in absent["matches"])
+    assert plasmodb == []
+
+
+def test_describe_phyletic_selection_reports_counts_and_warnings() -> None:
+    tree = phyletic_tree_of(_phyletic_params())
+    assert tree is not None
+
+    clean = describe_phyletic_selection(tree, ["MAMM"], ["pfal"])
+    assert isinstance(clean, PhyleticSelectionSummary)
+    assert clean.included_codes == ["MAMM"]
+    assert clean.excluded_codes == ["pfal"]
+    assert clean.included_genome_count == 2
+    assert clean.excluded_genome_count == 1
+    assert clean.included_species_sample == ["Homo sapiens", "Mus musculus"]
+    assert clean.excluded_species_sample == ["Plasmodium falciparum"]
+    assert clean.warnings == []
+
+    warns = describe_phyletic_selection(tree, ["MAMM", "bad_code"], ["hsap", "nope"])
+    assert len(warns.warnings) == 3
+    assert "Unknown included species/clade terms: bad_code." in warns.warnings[0]
+    assert "Unknown excluded species/clade terms: nope." in warns.warnings[1]
+    assert (
+        "1 genome(s) appear in both included and excluded sets (hsap)"
+        in warns.warnings[2]
+    )
+
+    empty = describe_phyletic_selection(tree, [], [])
+    assert empty.warnings == [
+        "No included or excluded species resolved; phyletic constraint is empty."
+    ]
