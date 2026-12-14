@@ -5,6 +5,7 @@ description = "Two MCP servers: the VEuPathDB WDK catalog, parameter and gene to
 requires-python = ">=3.14"
 dependencies = [
     "veupathdb-py",
+    "defusedxml>=0.7.1",
     "pydantic>=2.13.0",
     "pydantic-settings>=2.14.2",
     "fastmcp-slim[server]>=3.3.0,<4",
@@ -27,7 +28,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-veupathdb-py = { git = "https://github.com/VEuPathDB/ai-veupathdb-client", tag = "v0.9.0b37" }
+veupathdb-py = { git = "https://github.com/VEuPathDB/ai-veupathdb-client", tag = "v0.9.0b38" }
 
 [build-system]
 requires = ["hatchling"]

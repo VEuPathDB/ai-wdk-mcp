@@ -14,7 +14,7 @@ from fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from veupathdb_mcp import __version__
-from veupathdb_mcp.research.tools import literature_search, web_search
+from veupathdb_mcp.research.tools import literature_search, read_paper, web_search
 from veupathdb_mcp.tool_meta import (
     MAX_CALL_SECONDS_META_KEY,
     STREAM_PART_META_KEY,
@@ -28,9 +28,10 @@ SOURCES_PART_KIND = "data-research.sources"
 RESEARCH_MAX_CALL_SECONDS = 60
 
 _INSTRUCTIONS = (
-    "Literature and web search. Both tools read the open web and name no "
-    "VEuPathDB site. A result is ranked: the leading rows carry their text and "
-    "the rest carry the url or the DOI that reaches it again."
+    "Literature search, open-access paper reading, and web search. Every tool "
+    "reads the open web and names no VEuPathDB site. Search results carry a "
+    "leading preview plus identifiers (DOI, PMID, PMCID, url) that can be "
+    "passed to read_paper for open-access full text."
 )
 
 # Both tools reach servers outside this deployment, which is what the open-world
@@ -55,11 +56,12 @@ class _ToolRow:
 TOOLS: tuple[_ToolRow, ...] = (
     _ToolRow(web_search, _OPEN_READ, dict(_DECLARED)),
     _ToolRow(literature_search, _OPEN_READ, dict(_DECLARED)),
+    _ToolRow(read_paper, _OPEN_READ, dict(_DECLARED)),
 )
 
 
 def build_server() -> FastMCP[None]:
-    """Build veupathdb-research-mcp with its two tools."""
+    """Build veupathdb-research-mcp with its research tools."""
     server: FastMCP[None] = FastMCP(
         name=SERVER_NAME,
         version=__version__,

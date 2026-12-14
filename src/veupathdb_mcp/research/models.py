@@ -1,6 +1,8 @@
-"""What the two served research tools hand back to a model."""
+"""What the served research tools hand back to a model."""
 
 from __future__ import annotations
+
+from typing import Literal
 
 from pydantic import ConfigDict, Field
 from veupathdb.model import CamelModel
@@ -69,6 +71,7 @@ class PaperOut(CamelModel):
     authors: list[str] = Field(default_factory=list)
     doi: str | None = None
     pmid: str | None = None
+    pmcid: str | None = None
     url: str | None = None
     abstract: str = ""
 
@@ -81,3 +84,42 @@ class LiteratureSearchOut(CamelModel):
     sources: list[SourceRef] = Field(default_factory=list)
     sources_status: list[SourceStatus] = Field(default_factory=list)
     guidance: str = ""
+
+
+PaperAccessStatus = Literal[
+    "full_text",
+    "abstract_only",
+    "paywalled",
+    "publisher_blocked",
+    "not_found",
+]
+
+
+class PaperSectionOut(CamelModel):
+    """One extracted section from a paper or abstract."""
+
+    heading: str
+    sec_type: str = ""
+    text: str
+
+
+class ReadPaperOut(CamelModel):
+    """Structured paper content or honest access state returned to the model."""
+
+    identifier: str
+    status: PaperAccessStatus
+    source: str = ""
+    title: str = ""
+    year: int | None = None
+    journal: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    doi: str | None = None
+    pmid: str | None = None
+    pmcid: str | None = None
+    url: str | None = None
+    available_sections: list[str] = Field(default_factory=list)
+    sections: list[PaperSectionOut] = Field(default_factory=list)
+    truncated: bool = False
+    sources: list[SourceRef] = Field(default_factory=list)
+    guidance: str = ""
+    error: str | None = None

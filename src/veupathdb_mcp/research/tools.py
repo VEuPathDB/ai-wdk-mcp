@@ -1,4 +1,4 @@
-"""The two served research tools, capped to what a model reads.
+"""The served research tools, capped to what a model reads.
 
 A search answers with a ranked index. The leading results carry their text;
 the rest carry the identity that reaches the full record again.
@@ -13,6 +13,7 @@ from veupathdb_mcp.research.citations import (
     LiteratureSort,
     LiteratureSource,
 )
+from veupathdb_mcp.research.literature.full_text import FullTextPaperService
 from veupathdb_mcp.research.literature.processing import (
     EnrichedPaper,
     LiteratureSearchResponse,
@@ -21,6 +22,7 @@ from veupathdb_mcp.research.literature.search import LiteratureSearchService
 from veupathdb_mcp.research.models import (
     LiteratureSearchOut,
     PaperOut,
+    ReadPaperOut,
     SourceRef,
     SourceStatus,
     WebResultOut,
@@ -124,6 +126,7 @@ def _paper(rank: int, paper: EnrichedPaper) -> PaperOut:
         authors=paper.authors,
         doi=paper.doi,
         pmid=paper.pmid,
+        pmcid=paper.pmcid,
         url=paper.url,
         abstract=_text_at(rank, paper.abstract, paper.snippet),
     )
@@ -227,3 +230,32 @@ async def literature_search(
         filters=filters,
     )
     return _literature_out(response)
+
+
+async def read_paper(
+    identifier: str,
+    sections: list[str] | None = None,
+    query: str | None = None,
+    max_chars: int = 12000,
+) -> ReadPaperOut:
+    """Read open-access full text and structured sections of a paper by DOI, PMID, PMCID, or article URL.
+
+    Uses Europe PMC open-access XML when indexed and falls back to open-access
+    article HTML. Paywalled or anti-bot blocked papers return their honest
+    access status plus any available abstract.
+
+    Args:
+        identifier: Paper DOI, PMID, PMCID (e.g. PMC5809496), or article URL.
+        sections: Optional section names or types to return (for example,
+            ['methods', 'results', 'tables']).
+        query: Optional focus keywords to rank the most relevant sections.
+        max_chars: Maximum characters of section text to return (1000-24000).
+    """
+    settings = get_research_settings()
+    service = FullTextPaperService(timeout_seconds=settings.timeout_seconds)
+    return await service.read(
+        identifier,
+        sections=sections,
+        query=query,
+        max_chars=max_chars,
+    )

@@ -20,6 +20,7 @@ class ParsedPaper(CamelModel):
     year: int | None = None
     doi: str | None = None
     pmid: str | None = None
+    pmcid: str | None = None
     url: str | None = None
     authors: list[str] = Field(default_factory=list)
     journal_title: str | None = None
@@ -100,6 +101,8 @@ class _OAHostVenue(BaseModel):
 class _OAPrimaryLocation(BaseModel):
     model_config = ConfigDict(extra="ignore")
     source: _OAHostVenue | None = None
+    landing_page_url: str | None = None
+    is_oa: bool = False
 
 
 class OpenAlexRawWork(BaseModel):
@@ -245,6 +248,7 @@ class EuropePmcRawResult(BaseModel):
     pub_year: int | None = Field(None, alias="pubYear")
     doi: str | None = None
     pmid: str | None = None
+    pmcid: str | None = None
     author_string: str | None = Field(None, alias="authorString")
     journal_title: str | None = Field(None, alias="journalTitle")
     abstract_text: str | None = Field(None, alias="abstractText")
@@ -268,6 +272,8 @@ class EuropePmcRawResult(BaseModel):
             link = f"https://doi.org/{self.doi}"
         elif self.pmid:
             link = f"https://pubmed.ncbi.nlm.nih.gov/{self.pmid}/"
+        elif self.pmcid:
+            link = f"https://europepmc.org/articles/{self.pmcid}"
 
         authors: list[str] = []
         if self.author_string:
@@ -280,6 +286,7 @@ class EuropePmcRawResult(BaseModel):
             year=self.pub_year,
             doi=self.doi,
             pmid=self.pmid,
+            pmcid=self.pmcid,
             url=link,
             authors=authors,
             journal_title=jt,

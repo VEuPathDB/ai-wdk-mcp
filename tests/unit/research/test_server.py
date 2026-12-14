@@ -17,19 +17,19 @@ DECLARED = {
 }
 
 
-def test_both_tools_read_the_open_web() -> None:
+def test_all_tools_read_the_open_web() -> None:
     """The WDK server closes this hint; a tool that reaches the web opens it."""
     hints = [
         (row.annotations.readOnlyHint, row.annotations.openWorldHint) for row in TOOLS
     ]
 
-    assert hints == [(True, True), (True, True)]
+    assert hints == [(True, True), (True, True), (True, True)]
 
 
 def test_every_tool_declares_the_sources_part_and_the_call_budget() -> None:
     declared = [row.meta for row in TOOLS]
 
-    assert declared == [DECLARED, DECLARED]
+    assert declared == [DECLARED, DECLARED, DECLARED]
 
 
 def test_the_declared_part_sits_in_the_research_namespace() -> None:
@@ -71,4 +71,16 @@ async def test_the_served_input_schema_names_one_vocabulary() -> None:
         "include_abstract",
         "abstract_max_chars",
         "max_authors",
+    ]
+
+
+async def test_read_paper_input_schema_uses_snake_case() -> None:
+    tool = await build_server().get_tool("read_paper")
+    schema = tool.parameters
+
+    assert list(schema["properties"]) == [
+        "identifier",
+        "sections",
+        "query",
+        "max_chars",
     ]

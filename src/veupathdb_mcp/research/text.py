@@ -7,6 +7,7 @@ import re
 import socket
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from typing import Literal
 from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
@@ -403,3 +404,196 @@ async def fetch_page_summary(
     desc = _extract_meta_description(search_region)
     text = desc or _extract_best_paragraph(buf)
     return truncate_text(text, max_chars)
+
+
+PageFailureReason = Literal[
+    "",
+    "non_public_address",
+    "paywalled",
+    "publisher_blocked",
+    "unsupported_content_type",
+    "http_error",
+    "too_many_redirects",
+]
+
+_MAX_BODY_BYTES = 512 * 1024
+_TEXTUAL_CONTENT_TYPES = frozenset(
+    {
+        "text/html",
+        "application/xhtml+xml",
+        "text/plain",
+        "application/xml",
+        "text/xml",
+    }
+)
+_ANTIBOT_MARKERS = (
+    "cf-challenge",
+    "just a moment...",
+    "attention required! | cloudflare",
+    "enable javascript and cookies",
+    "verify you are human",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PublicPageFetch:
+    """Result of a bounded, SSRF-guarded HTTP GET for a textual page."""
+
+    ok: bool
+    final_url: str
+    status_code: int | None = None
+    content_type: str = ""
+    body: str = ""
+    failure_reason: PageFailureReason = ""
+
+
+_PAYWALL_STATUSES = frozenset({401, 402})
+_BLOCKED_STATUSES = frozenset({403, 429})
+_HTTP_ERROR_MIN = 400
+
+
+def _status_failure(status_code: int) -> PageFailureReason:
+    if status_code in _PAYWALL_STATUSES:
+        return "paywalled"
+    if status_code in _BLOCKED_STATUSES:
+        return "publisher_blocked"
+    if status_code >= _HTTP_ERROR_MIN:
+        return "http_error"
+    return ""
+
+
+def _is_textual_response(url: httpx.URL, content_type: str) -> bool:
+    if content_type:
+        return content_type in _TEXTUAL_CONTENT_TYPES
+    return not str(url).lower().endswith(".pdf")
+
+
+async def _read_bounded_body(resp: httpx.Response, *, max_bytes: int) -> str:
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in resp.aiter_bytes():
+        remaining = max_bytes - total
+        if remaining <= 0:
+            break
+        piece = chunk[:remaining]
+        chunks.append(piece)
+        total += len(piece)
+        if total >= max_bytes:
+            break
+    encoding = resp.encoding or "utf-8"
+    return b"".join(chunks).decode(encoding, errors="replace")
+
+
+def _classify_response_body(
+    final_url: str,
+    status_code: int,
+    content_type: str,
+    body: str,
+) -> PublicPageFetch:
+    low = body.casefold()
+    if any(marker in low for marker in _ANTIBOT_MARKERS):
+        return PublicPageFetch(
+            ok=False,
+            final_url=final_url,
+            status_code=status_code,
+            content_type=content_type,
+            failure_reason="publisher_blocked",
+        )
+    return PublicPageFetch(
+        ok=True,
+        final_url=final_url,
+        status_code=status_code,
+        content_type=content_type,
+        body=body,
+    )
+
+
+async def _fetch_hop(
+    client: httpx.AsyncClient, url: httpx.URL, address: str, *, max_bytes: int
+) -> tuple[httpx.URL | None, PublicPageFetch | None]:
+    client.cookies.clear()
+    async with client.stream(
+        "GET",
+        url.copy_with(host=address),
+        headers={
+            "User-Agent": BROWSER_USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Host": url.netloc.decode(),
+            "Connection": "close",
+        },
+        extensions={"sni_hostname": url.host},
+        follow_redirects=False,
+    ) as resp:
+        if resp.is_redirect:
+            location = resp.headers.get("location")
+            if not location:
+                return None, PublicPageFetch(
+                    ok=False,
+                    final_url=str(url),
+                    status_code=resp.status_code,
+                    failure_reason="http_error",
+                )
+            return url.join(location), None
+        failure = _status_failure(resp.status_code)
+        if failure:
+            return None, PublicPageFetch(
+                ok=False,
+                final_url=str(url),
+                status_code=resp.status_code,
+                failure_reason=failure,
+            )
+        content_type = (
+            resp.headers.get("content-type", "").split(";")[0].strip().casefold()
+        )
+        if not _is_textual_response(url, content_type):
+            return None, PublicPageFetch(
+                ok=False,
+                final_url=str(url),
+                status_code=resp.status_code,
+                content_type=content_type,
+                failure_reason="unsupported_content_type",
+            )
+        body = await _read_bounded_body(resp, max_bytes=max_bytes)
+        return None, _classify_response_body(
+            str(url), resp.status_code, content_type, body
+        )
+
+
+async def read_public_body(
+    client: httpx.AsyncClient,
+    url: str | None,
+    *,
+    max_bytes: int = _MAX_BODY_BYTES,
+) -> PublicPageFetch:
+    """Fetch a public textual page across at most ``_MAX_REDIRECTS`` hops."""
+    trimmed = (url or "").strip()
+    if not trimmed:
+        return PublicPageFetch(
+            ok=False, final_url="", failure_reason="non_public_address"
+        )
+    try:
+        current = httpx.URL(trimmed)
+        for _ in range(_MAX_REDIRECTS + 1):
+            address = await _public_address(current)
+            if address is None:
+                return PublicPageFetch(
+                    ok=False,
+                    final_url=str(current),
+                    failure_reason="non_public_address",
+                )
+            next_url, result = await _fetch_hop(
+                client, current, address, max_bytes=max_bytes
+            )
+            if result is not None:
+                return result
+            if next_url is None:
+                return PublicPageFetch(
+                    ok=False, final_url=str(current), failure_reason="http_error"
+                )
+            current = next_url
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError, OSError) as exc:
+        logger.debug("Public body fetch failed", url=trimmed, error=str(exc))
+        return PublicPageFetch(ok=False, final_url=trimmed, failure_reason="http_error")
+    return PublicPageFetch(
+        ok=False, final_url=trimmed, failure_reason="too_many_redirects"
+    )
