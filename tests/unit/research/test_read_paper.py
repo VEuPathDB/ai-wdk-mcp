@@ -330,3 +330,273 @@ async def test_read_paper_returns_not_found_for_unknown_doi() -> None:
 
     assert result.status == "not_found"
     assert result.sections == []
+
+
+_JATS_BACK_AND_TABLES_XML = (
+    """<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink">
+  <front>
+    <article-meta>
+      <abstract><p>Clinical isolate gametocyte study abstract.</p></abstract>
+      <custom-meta-group>
+        <custom-meta id="pmc-prop-open-access"><meta-name>pmc-prop-open-access</meta-name><meta-value>yes</meta-value></custom-meta>
+        <custom-meta id="data-availability"><meta-name>Data Availability</meta-name><meta-value>PLOS meta accession GSE123456.</meta-value></custom-meta>
+      </custom-meta-group>
+      <notes notes-type="data-availability"><p>Code repository at https://github.com/example/gametocyte.</p></notes>
+      <notes notes-type="COI-statement"><p>No conflict declared here.</p></notes>
+    </article-meta>
+  </front>
+  <body>
+    <sec sec-type="ack">
+      <title>Acknowledgements</title>
+      <p>Should not appear in body sections.</p>
+    </sec>
+    <sec sec-type="associated-data">
+      <title>Associated Data</title>
+      <p>Associated BioSample SAMN999999.</p>
+    </sec>
+    <sec sec-type="results">
+      <title>Results</title>
+      <p>Initial clinical isolate QC paragraph.</p>
+      <p>"""
+    + ("Long filler paragraph describing sequencing depth and mapping metrics. " * 260)
+    + """</p>
+      <p>Crucial late discovery mentioning BioProject PRJNA736296 and PF3D7_0608100 expression.</p>
+      <table-wrap id="t1">
+        <label>TABLE 1</label>
+        <caption><p>Summary counts</p></caption>
+        <table>
+          <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+          <tbody><tr><td>Isolates</td><td>12</td></tr></tbody>
+        </table>
+      </table-wrap>
+      <table-wrap id="t3">
+        <label>TABLE 3</label>
+        <caption><p>Shared gametocyte genes</p></caption>
+        <table>
+          <thead><tr><th>GeneID</th><th>Product</th></tr></thead>
+          <tbody>
+"""
+    + "".join(
+        f"            <tr><td>PF3D7_{i:07d}</td><td>Gene {i}<xref>\n<sup>\na\n</sup>\n</xref></td></tr>\n"
+        for i in range(1, 54)
+    )
+    + """          </tbody>
+        </table>
+      </table-wrap>
+      <table-wrap id="t4">
+        <label>TABLE 4</label>
+        <caption><p>Large supplementary table</p></caption>
+        <table>
+          <thead><tr><th>GeneID</th><th>Score</th></tr></thead>
+          <tbody>
+"""
+    + "".join(
+        f"            <tr><td>PF3D7_9{i:06d}</td><td>{i}</td></tr>\n"
+        for i in range(1, 210)
+    )
+    + """          </tbody>
+        </table>
+      </table-wrap>
+    </sec>
+  </body>
+  <back>
+    <ack><title>ACKNOWLEDGMENTS</title><p>We thank the clinic staff.</p></ack>
+    <sec sec-type="data-availability">
+      <title>DATA AVAILABILITY</title>
+      <p>Raw RNA-seq reads are in NCBI SRA under BioProject <ext-link xlink:href="https://www.ncbi.nlm.nih.gov/sra/PRJNA736296">PRJNA736296</ext-link>.</p>
+    </sec>
+    <sec sec-type="ethics">
+      <title>ETHICS APPROVAL</title>
+      <p>IRB approval number 12345.</p>
+    </sec>
+    <sec sec-type="supplementary-material">
+      <title>SUPPLEMENTAL MATERIAL</title>
+      <p>Table S3 gene list in Supplemental File 1.</p>
+    </sec>
+    <notes notes-type="data-availability">
+      <title>Data Availability Statement</title>
+      <p>Secondary validation reads in ENA PRJEB55555.</p>
+    </notes>
+    <ref-list>
+      <title>REFERENCES</title>
+      <ref><mixed-citation>Citation text excluded.</mixed-citation></ref>
+    </ref-list>
+  </back>
+</article>
+"""
+)
+
+
+@respx.mock
+async def test_read_paper_extracts_jats_back_data_availability_and_supplementary() -> (
+    None
+):
+    respx.get(_EPMC_SEARCH).respond(json={"resultList": {"result": []}})
+    respx.get(_EPMC_XML).respond(text=_JATS_BACK_AND_TABLES_XML)
+
+    full = await read_paper("PMC9990001")
+    assert "DATA AVAILABILITY" in full.available_sections
+    assert "SUPPLEMENTAL MATERIAL" in full.available_sections
+    assert "Data Availability Statement" in full.available_sections
+    assert "Data Availability" in full.available_sections
+    assert "Associated Data" in full.available_sections
+    assert "ACKNOWLEDGMENTS" not in full.available_sections
+    assert "Acknowledgements" not in full.available_sections
+    assert "ETHICS APPROVAL" not in full.available_sections
+    assert "REFERENCES" not in full.available_sections
+    assert "Tables" not in full.available_sections
+
+    da = await read_paper("PMC9990001", sections=["data_availability"])
+    assert da.status == "full_text"
+    combined_da = "\n".join(s.text for s in da.sections)
+    assert "PRJNA736296" in combined_da
+    assert "PRJEB55555" in combined_da
+    assert "GSE123456" in combined_da
+    assert "SAMN999999" in combined_da
+    assert "github.com/example/gametocyte" in combined_da
+    assert "No conflict declared" not in combined_da
+    assert "We thank the clinic" not in combined_da
+    assert "Should not appear" not in combined_da
+    assert "pmc-prop-open-access" not in combined_da
+
+    sup = await read_paper("PMC9990001", sections=["supplementary"])
+    assert sup.status == "full_text"
+    assert "Table S3 gene list" in "\n".join(s.text for s in sup.sections)
+
+
+@respx.mock
+async def test_read_paper_preserves_all_table3_rows_marks_truncation_and_filters_table() -> (
+    None
+):
+    respx.get(_EPMC_SEARCH).respond(json={"resultList": {"result": []}})
+    respx.get(_EPMC_XML).respond(text=_JATS_BACK_AND_TABLES_XML)
+
+    table3 = await read_paper("PMC9990001", sections=["Table 3"], max_chars=24000)
+    assert table3.status == "full_text"
+    t3_text = "\n".join(s.text for s in table3.sections)
+    assert "TABLE 3" in t3_text
+    assert "PF3D7_0000001" in t3_text
+    assert "PF3D7_0000053" in t3_text
+    assert "TABLE 1" not in t3_text
+    assert "Summary counts" not in t3_text
+
+    tables = await read_paper("PMC9990001", sections=["tables"], max_chars=24000)
+    all_tables_text = "\n".join(s.text for s in tables.sections)
+    assert "TABLE 1" in all_tables_text
+    assert "TABLE 3" in all_tables_text
+    assert "[Table truncated: showing 200 of 210 rows]" in all_tables_text
+
+
+@respx.mock
+async def test_read_paper_query_excerpt_captures_late_matches_in_xml() -> None:
+    respx.get(_EPMC_SEARCH).respond(json={"resultList": {"result": []}})
+    respx.get(_EPMC_XML).respond(text=_JATS_BACK_AND_TABLES_XML)
+
+    focused = await read_paper(
+        "PMC9990001",
+        sections=["results"],
+        query="PRJNA736296 PF3D7_0608100",
+        max_chars=2000,
+    )
+    assert focused.status == "full_text"
+    assert focused.truncated is True
+    assert len(focused.sections) == 1
+    excerpt = focused.sections[0].text
+    assert len(excerpt) <= 2000
+    assert "PRJNA736296" in excerpt
+    assert "PF3D7_0608100" in excerpt
+    assert "[...]" in excerpt
+
+
+_OA_MULTI_PUBLISHER_HTML = (
+    """<!doctype html>
+<html>
+  <head><title>MDPI and BMC Conventions</title></head>
+  <body>
+    <article>
+      <h1>Multi-Publisher Open Access Article</h1>
+      <h2>Results</h2>
+      <p>Opening paragraph before long methods/results narrative.</p>
+      <p>"""
+    + ("Intermediate transcriptomic analysis text across life stages. " * 280)
+    + """</p>
+      <p>Late validation revealed target PF3D7_1133400 and BioProject PRJNA888888.</p>
+      <table>
+        <caption>Table 2 - Prioritized targets</caption>
+        <tr><th>GeneID</th><th>Stage</th></tr>
+        <tr><td>PF3D7_1133400</td><td>Gametocyte</td></tr>
+      </table>
+      <h2>Data Availability Statement</h2>
+      <p>Sequencing data are deposited under ENA accession PRJEB77777.</p>
+      <h2>Availability of data and materials</h2>
+      <p>Code and matrices are available upon request and via Zenodo 10.5281/zenodo.999.</p>
+      <h2>Supporting Information</h2>
+      <p>Additional file 1 contains Table S1.</p>
+      <h2>Funding</h2>
+      <p>Grant F12345 funded this work.</p>
+      <h2>Ethics approval</h2>
+      <p>Approved by local IRB.</p>
+      <h2>Competing Interests</h2>
+      <p>The authors declare no competing interests.</p>
+      <h2>Acknowledgments</h2>
+      <p>Thank you to reviewers.</p>
+      <h2>References</h2>
+      <p>1. First Author, 2025.</p>
+    </article>
+  </body>
+</html>
+"""
+)
+
+
+@respx.mock
+async def test_read_paper_html_keeps_data_availability_supporting_info_tables_and_query_excerpts() -> (
+    None
+):
+    doi = "10.3390/biology9990002"
+    respx.get(_EPMC_SEARCH).respond(json={"resultList": {"result": []}})
+    respx.get(f"{_OPENALEX_DOI}{doi}").respond(
+        json={
+            "open_access": {
+                "is_oa": True,
+                "oa_url": "https://oa.example.org/multi-publisher",
+            }
+        }
+    )
+    respx.get("https://93.184.215.14/multi-publisher").respond(
+        text=_OA_MULTI_PUBLISHER_HTML,
+        headers={"content-type": "text/html; charset=utf-8"},
+    )
+
+    full = await read_paper(doi, max_chars=24000)
+    assert full.status == "full_text"
+    assert "Data Availability Statement" in full.available_sections
+    assert "Availability of data and materials" in full.available_sections
+    assert "Supporting Information" in full.available_sections
+    for boilerplate in (
+        "Funding",
+        "Ethics approval",
+        "Competing Interests",
+        "Acknowledgments",
+        "References",
+    ):
+        assert boilerplate not in full.available_sections
+
+    tables = await read_paper(doi, sections=["tables"])
+    assert "Table: Table 2 - Prioritized targets" in "\n".join(
+        s.text for s in tables.sections
+    )
+
+    focused = await read_paper(
+        doi,
+        sections=["results"],
+        query="PRJNA888888 PF3D7_1133400",
+        max_chars=2000,
+    )
+    assert focused.status == "full_text"
+    excerpt = focused.sections[0].text
+    assert len(excerpt) <= 2000
+    assert "PF3D7_1133400" in excerpt
+    assert "PRJNA888888" in excerpt
+    assert "[...]" in excerpt

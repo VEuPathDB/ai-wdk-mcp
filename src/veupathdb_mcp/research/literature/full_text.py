@@ -38,14 +38,14 @@ _MIN_MAX_CHARS = 1000
 _MAX_MAX_CHARS = 24000
 _MIN_HTML_BODY_CHARS = 500
 _MIN_CLIP_CHARS = 200
-_MAX_TABLE_ROWS = 40
+_MAX_TABLE_ROWS = 200
 _MIN_QUERY_TERM_LEN = 2
 
 _PMCID_RE = re.compile(r"\b(PMC\d+)\b", re.IGNORECASE)
 _DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s?#]+)", re.IGNORECASE)
 _PMID_RE = re.compile(r"^(?:pmid:\s*)?(\d{5,10})$", re.IGNORECASE)
 
-_SKIP_XML_TAGS = frozenset({"ref-list", "ack", "fn-group", "notes", "glossary"})
+_SKIP_XML_TAGS = frozenset({"ref-list", "ack", "fn-group", "glossary"})
 _SKIP_HTML_HEADINGS = frozenset(
     {
         "references",
@@ -57,16 +57,61 @@ _SKIP_HTML_HEADINGS = frozenset(
         "conflict of interest",
         "competing interests",
         "funding",
-        "data availability",
-        "supplementary materials",
         "copyright",
         "metrics",
+        "ethics",
+        "ethics approval",
+        "ethics statement",
+        "consent for publication",
     }
+)
+
+_VALUABLE_BACK_TYPES = frozenset(
+    {
+        "data-availability",
+        "supplementary-material",
+        "code-availability",
+        "additional-information",
+        "availability",
+        "associated-data",
+    }
+)
+_VALUABLE_BACK_MARKERS = (
+    "data availability",
+    "availability of data",
+    "code availability",
+    "data deposition",
+    "associated data",
+    "supplementary",
+    "supplemental",
+    "supporting information",
+    "additional file",
+)
+
+_DATA_AVAILABILITY_ALIASES = (
+    "data availability",
+    "availability of data",
+    "data-availability",
+    "code availability",
+    "data deposition",
+    "data sharing",
+    "associated data",
+    "associated-data",
+    "accession",
 )
 
 _SECTION_ALIASES: dict[str, tuple[str, ...]] = {
     "abstract": ("abstract", "summary"),
     "introduction": ("intro", "background", "introduction"),
+    "data_availability": _DATA_AVAILABILITY_ALIASES,
+    "data availability": _DATA_AVAILABILITY_ALIASES,
+    "supplementary": (
+        "supplementary",
+        "supplemental",
+        "supporting information",
+        "additional file",
+        "supplementary-material",
+    ),
     "methods": (
         "method",
         "methods",
@@ -90,9 +135,12 @@ _HTML_HEADING_RE = re.compile(
 _HTML_BLOCK_RE = re.compile(
     r"<(p|li|table)\b[^>]*>(.*?)</\1>", re.IGNORECASE | re.DOTALL
 )
+_HTML_CAPTION_RE = re.compile(
+    r"<caption\b[^>]*>(.*?)</caption>", re.IGNORECASE | re.DOTALL
+)
 _HTML_TR_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.IGNORECASE | re.DOTALL)
 _HTML_CELL_RE = re.compile(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", re.IGNORECASE | re.DOTALL)
-_MULTI_SPACE_RE = re.compile(r"[ \t]+")
+_MULTI_SPACE_RE = re.compile(r"\s+")
 
 
 class _XmlNode(Protocol):
@@ -377,25 +425,59 @@ def _element_text(node: _XmlNode, *, skip_tags: frozenset[str] = frozenset()) ->
     return _clean_line(" ".join(parts))
 
 
-def _xml_table_lines(table_wrap: _XmlNode) -> list[str]:
+def _is_valuable_back_block(block_type: str, heading: str) -> bool:
+    norm_type = block_type.strip().casefold().replace("_", "-")
+    if norm_type in _VALUABLE_BACK_TYPES:
+        return True
+    low_heading = heading.casefold()
+    return any(marker in low_heading for marker in _VALUABLE_BACK_MARKERS)
+
+
+def _format_table_lines(header: str, rows: list[list[str]]) -> list[str]:
     lines: list[str] = []
+    if header:
+        lines.append(f"Table: {header}")
+    non_empty = [row for row in rows if any(row)]
+    lines.extend(
+        "| " + " | ".join(cells) + " |" for cells in non_empty[:_MAX_TABLE_ROWS]
+    )
+    if len(non_empty) > _MAX_TABLE_ROWS:
+        lines.append(
+            f"[Table truncated: showing {_MAX_TABLE_ROWS} of {len(non_empty)} rows]"
+        )
+    return lines
+
+
+def _xml_table_lines(table_wrap: _XmlNode) -> list[str]:
     label = table_wrap.find("label")
     caption = table_wrap.find("caption")
     header_parts = [
         _element_text(item) for item in (label, caption) if item is not None
     ]
     header = " - ".join(part for part in header_parts if part)
-    if header:
-        lines.append(f"Table: {header}")
-    for row in list(table_wrap.iter("tr"))[:_MAX_TABLE_ROWS]:
-        cells = [
+    rows = [
+        [
             _element_text(cell).replace("|", "/")
             for cell in row
             if _local_tag(cell.tag) in {"th", "td"}
         ]
-        if any(cells):
-            lines.append("| " + " | ".join(cells) + " |")
-    return lines
+        for row in table_wrap.iter("tr")
+    ]
+    return _format_table_lines(header, rows)
+
+
+def _extract_nested_sec(node: _XmlNode, *, notes_only: bool) -> list[str]:
+    sub_title = node.find("title")
+    title_text = _element_text(sub_title) if sub_title is not None else ""
+    if notes_only and not _is_valuable_back_block(
+        node.get("notes-type", ""), title_text
+    ):
+        return []
+    nested: list[str] = []
+    if title_text:
+        nested.append(f"### {title_text}")
+    nested.extend(_extract_sec_paragraphs(node))
+    return nested
 
 
 def _extract_sec_paragraphs(sec: _XmlNode) -> list[str]:
@@ -404,13 +486,8 @@ def _extract_sec_paragraphs(sec: _XmlNode) -> list[str]:
         tag = _local_tag(child.tag)
         if tag in _SKIP_XML_TAGS or tag in {"title", "label"}:
             continue
-        if tag == "sec":
-            sub_title = child.find("title")
-            if sub_title is not None:
-                title_text = _element_text(sub_title)
-                if title_text:
-                    blocks.append(f"### {title_text}")
-            blocks.extend(_extract_sec_paragraphs(child))
+        if tag in {"notes", "sec"}:
+            blocks.extend(_extract_nested_sec(child, notes_only=tag == "notes"))
         elif tag == "table-wrap":
             blocks.extend(_xml_table_lines(child))
         else:
@@ -420,8 +497,105 @@ def _extract_sec_paragraphs(sec: _XmlNode) -> list[str]:
     return blocks
 
 
+def _default_back_heading(block_type: str) -> str:
+    norm = block_type.strip().casefold()
+    if "data" in norm:
+        return "Data Availability"
+    if "suppl" in norm or "additional" in norm:
+        return "Supplementary Material"
+    return "Additional Notes"
+
+
+def _collect_back_node(
+    node: _XmlNode, out: list[PaperSectionOut], seen_texts: set[str]
+) -> None:
+    tag = _local_tag(node.tag)
+    if tag not in {"sec", "notes"}:
+        return
+    block_type = (node.get("sec-type") or node.get("notes-type") or "").strip()
+    title_el = node.find("title")
+    heading = _element_text(title_el) if title_el is not None else ""
+    if _is_valuable_back_block(block_type, heading):
+        text = "\n".join(_extract_sec_paragraphs(node)).strip()
+        if text and text not in seen_texts:
+            seen_texts.add(text)
+            sec_type = block_type.lower().replace("-", "_") or _infer_sec_type(heading)
+            out.append(
+                PaperSectionOut(
+                    heading=heading or _default_back_heading(block_type),
+                    sec_type=sec_type,
+                    text=text,
+                )
+            )
+        return
+    if tag == "notes":
+        for child in node:
+            _collect_back_node(child, out, seen_texts)
+
+
+def _collect_custom_meta(
+    cm: _XmlNode, out: list[PaperSectionOut], seen_texts: set[str]
+) -> None:
+    meta_id = cm.get("id", "").strip()
+    name_el = cm.find("meta-name")
+    val_el = cm.find("meta-value")
+    if val_el is None:
+        return
+    heading = _element_text(name_el) if name_el is not None else ""
+    if not _is_valuable_back_block(meta_id, heading):
+        return
+    text = _element_text(val_el, skip_tags=_SKIP_XML_TAGS)
+    if text and text not in seen_texts:
+        seen_texts.add(text)
+        out.append(
+            PaperSectionOut(
+                heading=heading or _default_back_heading(meta_id),
+                sec_type=_infer_sec_type(heading) or meta_id.lower().replace("-", "_"),
+                text=text,
+            )
+        )
+
+
+def _extract_back_sections(root: _XmlNode) -> list[PaperSectionOut]:
+    sections: list[PaperSectionOut] = []
+    seen_texts: set[str] = set()
+    for cm in root.findall(".//article-meta/custom-meta-group/custom-meta"):
+        _collect_custom_meta(cm, sections, seen_texts)
+    for note in root.findall(".//article-meta/notes"):
+        _collect_back_node(note, sections, seen_texts)
+    back = root.find(".//back")
+    if back is not None:
+        for child in back:
+            _collect_back_node(child, sections, seen_texts)
+    return sections
+
+
+def _extract_body_sections(body: _XmlNode) -> list[PaperSectionOut]:
+    sections: list[PaperSectionOut] = []
+    for child in body:
+        if _local_tag(child.tag) != "sec":
+            continue
+        raw_sec_type = child.get("sec-type", "").strip().lower()
+        if raw_sec_type.replace("_", "-") in _SKIP_XML_TAGS:
+            continue
+        title_el = child.find("title")
+        heading = _element_text(title_el) if title_el is not None else "Section"
+        if heading.casefold() in _SKIP_HTML_HEADINGS:
+            continue
+        text = "\n".join(_extract_sec_paragraphs(child)).strip()
+        if text:
+            sections.append(
+                PaperSectionOut(
+                    heading=heading or "Section",
+                    sec_type=raw_sec_type or _infer_sec_type(heading),
+                    text=text,
+                )
+            )
+    return sections
+
+
 def extract_jats_sections(xml_text: str) -> list[PaperSectionOut]:
-    """Parse JATS full-text XML into structured sections with tables."""
+    """Parse JATS full-text XML into structured sections with tables and back-matter."""
     try:
         root = cast("_XmlNode", fromstring(xml_text))
     except ParseError, DefusedXmlException, ValueError:
@@ -436,21 +610,8 @@ def extract_jats_sections(xml_text: str) -> list[PaperSectionOut]:
             )
     body = root.find(".//body")
     if body is not None:
-        for child in body:
-            if _local_tag(child.tag) != "sec":
-                continue
-            title_el = child.find("title")
-            heading = _element_text(title_el) if title_el is not None else "Section"
-            sec_type = child.get("sec-type", "").strip().lower()
-            text = "\n".join(_extract_sec_paragraphs(child)).strip()
-            if text:
-                sections.append(
-                    PaperSectionOut(
-                        heading=heading or "Section",
-                        sec_type=sec_type,
-                        text=text,
-                    )
-                )
+        sections.extend(_extract_body_sections(body))
+    sections.extend(_extract_back_sections(root))
     floats_tables = [
         line
         for wrap in root.findall(".//floats-group/table-wrap")
@@ -468,14 +629,16 @@ def extract_jats_sections(xml_text: str) -> list[PaperSectionOut]:
 
 
 def _html_table_lines(table_html: str) -> list[str]:
-    lines: list[str] = []
-    for row_html in _HTML_TR_RE.findall(table_html)[:_MAX_TABLE_ROWS]:
-        cells = [
-            strip_tags(c).replace("|", "/") for c in _HTML_CELL_RE.findall(row_html)
+    cap_match = _HTML_CAPTION_RE.search(table_html)
+    header = _clean_line(strip_tags(cap_match.group(1))) if cap_match else ""
+    rows = [
+        [
+            _clean_line(strip_tags(c)).replace("|", "/")
+            for c in _HTML_CELL_RE.findall(row_html)
         ]
-        if any(cells):
-            lines.append("| " + " | ".join(cells) + " |")
-    return lines
+        for row_html in _HTML_TR_RE.findall(table_html)
+    ]
+    return _format_table_lines(header, rows)
 
 
 def _extract_html_chunk_lines(chunk: str) -> list[str]:
@@ -542,6 +705,16 @@ def _matches_section_request(section: PaperSectionOut, requested: list[str]) -> 
     return False
 
 
+def _query_terms(query: str | None) -> list[str]:
+    if not query or not query.strip():
+        return []
+    return [
+        t.casefold()
+        for t in re.split(r"\W+", query.strip())
+        if len(t) >= _MIN_QUERY_TERM_LEN
+    ]
+
+
 def _query_score(section: PaperSectionOut, terms: list[str]) -> int:
     haystack = f"{section.heading}\n{section.text}".casefold()
     return sum(haystack.count(term) for term in terms)
@@ -549,11 +722,185 @@ def _query_score(section: PaperSectionOut, terms: list[str]) -> int:
 
 def _priority_key(section: PaperSectionOut) -> int:
     combined = f"{section.sec_type} {section.heading}".casefold()
-    order = ("abstract", "method", "material", "result", "table", "discussion", "intro")
+    order = (
+        "abstract",
+        "data_availability",
+        "data availability",
+        "data-availability",
+        "method",
+        "material",
+        "result",
+        "table",
+        "suppl",
+        "discussion",
+        "intro",
+    )
     for idx, marker in enumerate(order):
         if marker in combined:
             return idx
     return len(order)
+
+
+def _iter_blocks(text: str) -> Iterator[tuple[bool, str]]:
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines):
+        line = lines[idx]
+        if not line.strip():
+            idx += 1
+            continue
+        has_rows_ahead = idx + 1 < len(lines) and lines[idx + 1].startswith("| ")
+        if line.startswith("| ") or (line.startswith("Table: ") and has_rows_ahead):
+            table_lines: list[str] = []
+            if line.startswith("Table: "):
+                table_lines.append(line)
+                idx += 1
+            while idx < len(lines) and lines[idx].startswith("| "):
+                table_lines.append(lines[idx])
+                idx += 1
+            if idx < len(lines) and lines[idx].startswith("[Table truncated:"):
+                table_lines.append(lines[idx])
+                idx += 1
+            yield True, "\n".join(table_lines)
+        else:
+            yield False, line
+            idx += 1
+
+
+def _extract_table_blocks(text: str) -> list[str]:
+    return [block for is_table, block in _iter_blocks(text) if is_table]
+
+
+def _collect_requested_tables(
+    sections: list[PaperSectionOut], tokens: list[str]
+) -> PaperSectionOut | None:
+    seen: set[str] = set()
+    all_blocks: list[str] = []
+    for sec in sections:
+        for block in _extract_table_blocks(sec.text):
+            if block not in seen:
+                seen.add(block)
+                all_blocks.append(block)
+    if not all_blocks:
+        return None
+    specific = [t for t in tokens if t not in {"table", "tables"}]
+    if not specific:
+        matched = all_blocks
+    else:
+        matched = [
+            block
+            for block in all_blocks
+            if any(
+                tok in block.splitlines()[0].casefold()
+                or (not block.startswith("Table: ") and tok in block.casefold())
+                for tok in specific
+            )
+        ]
+    if not matched:
+        return None
+    return PaperSectionOut(
+        heading="Tables",
+        sec_type="tables",
+        text="\n\n".join(matched),
+    )
+
+
+def _split_excerpt_blocks(text: str) -> list[str]:
+    return [block for _, block in _iter_blocks(text)]
+
+
+def _render_selected_blocks(blocks: list[str], selected: set[int]) -> str:
+    indices = sorted(selected)
+    parts: list[str] = []
+    if indices[0] > 0:
+        parts.append("[...]")
+    prev: int | None = None
+    for idx in indices:
+        if prev is not None and idx > prev + 1:
+            parts.append("[...]")
+        parts.append(blocks[idx])
+        prev = idx
+    if indices[-1] < len(blocks) - 1:
+        parts.append("[...]")
+    return "\n".join(parts)
+
+
+_ELLIPSIS_PREFIX = "[...] "
+_MIN_WINDOW_CHARS = 10
+
+
+def _window_single_block(block: str, terms: list[str], budget: int) -> str:
+    lines = block.splitlines()
+    prefix = ""
+    body = block
+    if lines and lines[0].startswith(("Table: ", "### ")) and len(lines) > 1:
+        candidate_prefix = lines[0] + "\n"
+        if len(candidate_prefix) < budget // 2:
+            prefix = candidate_prefix
+            body = "\n".join(lines[1:])
+    avail = budget - len(prefix)
+    low = body.casefold()
+    hit_positions = [pos for t in terms if (pos := low.find(t)) >= 0]
+    if not hit_positions:
+        return truncate_text(block, budget) or block[:budget]
+    first_hit = min(hit_positions)
+    start = max(0, first_hit - avail // 3)
+    if start > 0 and avail > _MIN_WINDOW_CHARS:
+        slice_len = avail - len(_ELLIPSIS_PREFIX)
+        end = min(len(body), start + slice_len)
+        window = _ELLIPSIS_PREFIX + body[start:end].lstrip()
+        return f"{prefix}{window}"[:budget]
+    return f"{prefix}{body[:avail]}"[:budget]
+
+
+def _score_excerpt_blocks(blocks: list[str], terms: list[str]) -> list[int]:
+    scores: list[int] = []
+    for block in blocks:
+        low = block.casefold()
+        distinct = sum(1 for t in terms if t in low)
+        total = sum(low.count(t) for t in terms)
+        scores.append(distinct * 3 + total)
+    return scores
+
+
+def _expand_neighbor_blocks(
+    blocks: list[str], selected: set[int], ranked: list[int], budget: int
+) -> set[int]:
+    for idx in ranked:
+        if idx not in selected:
+            continue
+        for neighbor in (idx - 1, idx + 1):
+            if 0 <= neighbor < len(blocks) and neighbor not in selected:
+                candidate = selected | {neighbor}
+                if len(_render_selected_blocks(blocks, candidate)) <= budget:
+                    selected = candidate
+    return selected
+
+
+def _extract_query_excerpt(text: str, terms: list[str], budget: int) -> str:
+    blocks = _split_excerpt_blocks(text)
+    if not blocks:
+        return truncate_text(text, budget) or text[:budget]
+    scores = _score_excerpt_blocks(blocks, terms)
+    if max(scores) == 0:
+        return truncate_text(text, budget) or text[:budget]
+    ranked = [
+        idx
+        for idx, score in sorted(
+            enumerate(scores), key=lambda pair: (-pair[1], pair[0])
+        )
+        if score > 0
+    ]
+    selected: set[int] = set()
+    for idx in ranked:
+        candidate = selected | {idx}
+        if len(_render_selected_blocks(blocks, candidate)) <= budget:
+            selected = candidate
+    if not selected:
+        return _window_single_block(blocks[ranked[0]], terms, budget)
+    return _render_selected_blocks(
+        blocks, _expand_neighbor_blocks(blocks, selected, ranked, budget)
+    )
 
 
 def _order_sections(
@@ -563,20 +910,28 @@ def _order_sections(
     query: str | None,
 ) -> list[PaperSectionOut]:
     if requested:
-        return [s for s in sections if _matches_section_request(s, requested)]
-    if query and query.strip():
-        terms = [
-            t.casefold()
-            for t in re.split(r"\W+", query.strip())
-            if len(t) >= _MIN_QUERY_TERM_LEN
+        non_table = [t for t in requested if "table" not in t.casefold()]
+        table_tokens = [
+            t.strip().casefold() for t in requested if "table" in t.casefold()
         ]
-        if terms:
-            scored = [(s, _query_score(s, terms)) for s in sections]
-            matched = [
-                s for s, score in sorted(scored, key=lambda pair: -pair[1]) if score > 0
-            ]
-            if matched:
-                return matched
+        selected = (
+            [s for s in sections if _matches_section_request(s, non_table)]
+            if non_table
+            else []
+        )
+        if table_tokens:
+            extracted_tables = _collect_requested_tables(sections, table_tokens)
+            if extracted_tables is not None:
+                selected.append(extracted_tables)
+        return selected
+    terms = _query_terms(query)
+    if terms:
+        scored = [(s, _query_score(s, terms)) for s in sections]
+        matched = [
+            s for s, score in sorted(scored, key=lambda pair: -pair[1]) if score > 0
+        ]
+        if matched:
+            return matched
     return sorted(sections, key=_priority_key)
 
 
@@ -589,6 +944,7 @@ def select_paper_sections(
 ) -> tuple[list[PaperSectionOut], bool]:
     """Select and budget paper sections within ``max_chars``."""
     budget = max(_MIN_MAX_CHARS, min(_MAX_MAX_CHARS, max_chars))
+    terms = _query_terms(query)
     ordered = _order_sections(sections, requested=requested, query=query)
     if not ordered:
         return [], False
@@ -605,7 +961,11 @@ def select_paper_sections(
             used += len(sec.text)
             continue
         if remaining >= _MIN_CLIP_CHARS:
-            clipped = truncate_text(sec.text, remaining) or sec.text[:remaining]
+            clipped = (
+                _extract_query_excerpt(sec.text, terms, remaining)
+                if terms
+                else (truncate_text(sec.text, remaining) or sec.text[:remaining])
+            )
             kept.append(
                 PaperSectionOut(
                     heading=sec.heading, sec_type=sec.sec_type, text=clipped
@@ -687,7 +1047,8 @@ def _guidance_for_status(
             "Full text was trimmed to fit the character limit. Available "
             "sections: "
             + ", ".join(available_sections)
-            + ". Ask for specific sections such as Methods or Results to read more."
+            + ". Pass sections (e.g. Methods, Results, Tables, or Data "
+            "Availability) or a focused query to read more."
         )
     return "Full open-access text extracted cleanly."
 

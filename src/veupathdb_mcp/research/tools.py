@@ -247,8 +247,9 @@ async def read_paper(
     Args:
         identifier: Paper DOI, PMID, PMCID (e.g. PMC5809496), or article URL.
         sections: Optional section names or types to return (for example,
-            ['methods', 'results', 'tables']).
-        query: Optional focus keywords to rank the most relevant sections.
+            ['methods', 'results', 'tables', 'data availability']).
+        query: Optional focus keywords to rank sections and extract matching
+            passages within max_chars.
         max_chars: Maximum characters of section text to return (1000-24000).
     """
     settings = get_research_settings()
