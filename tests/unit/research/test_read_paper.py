@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 import respx
 
@@ -12,6 +13,8 @@ from veupathdb_mcp.research.tools import read_paper
 _EPMC_SEARCH = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 _EPMC_XML = "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9990001/fullTextXML"
 _OPENALEX_DOI = "https://api.openalex.org/works/https://doi.org/"
+_OPENALEX_PMID = "https://api.openalex.org/works/pmid:"
+_NCBI_EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
 _JATS_XML = (
     """<?xml version="1.0" encoding="UTF-8"?>
@@ -600,3 +603,127 @@ async def test_read_paper_html_keeps_data_availability_supporting_info_tables_an
     assert "PF3D7_1133400" in excerpt
     assert "PRJNA888888" in excerpt
     assert "[...]" in excerpt
+
+
+@respx.mock
+async def test_read_paper_falls_back_to_openalex_pmid_and_ncbi_pmc_xml_when_epmc_times_out() -> (
+    None
+):
+    pmid = "35744609"
+    respx.get(_EPMC_SEARCH).mock(side_effect=httpx.ReadTimeout("EPMC timed out"))
+    respx.get(f"{_OPENALEX_PMID}{pmid}").respond(
+        json={
+            "title": "Pre-Erythrocytic Antigen Genetic Analysis",
+            "publication_year": 2022,
+            "doi": "https://doi.org/10.3390/microorganisms10061090",
+            "ids": {
+                "pmcid": "https://www.ncbi.nlm.nih.gov/pmc/articles/9231253",
+            },
+            "open_access": {"is_oa": True, "oa_url": None},
+        }
+    )
+    respx.get(
+        "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9231253/fullTextXML"
+    ).mock(side_effect=httpx.ReadTimeout("EPMC XML timed out"))
+    respx.get(
+        _NCBI_EFETCH, params={"db": "pmc", "id": "PMC9231253", "retmode": "xml"}
+    ).respond(text=_JATS_XML)
+
+    result = await read_paper(pmid, sections=["methods"])
+
+    assert result.status == "full_text"
+    assert result.source == "ncbi_pmc_xml"
+    assert result.pmcid == "PMC9231253"
+    assert result.doi == "10.3390/microorganisms10061090"
+    assert result.title == "Pre-Erythrocytic Antigen Genetic Analysis"
+    assert [sec.heading for sec in result.sections] == ["Materials and Methods"]
+    assert "SignalP score above 0.7" in result.sections[0].text
+    assert len(result.sources) == 1
+    assert result.sources[0].title == result.title
+
+
+@respx.mock
+async def test_read_paper_falls_back_to_pubmed_efetch_abstract_when_epmc_and_openalex_miss() -> (
+    None
+):
+    pmid = "24827907"
+    pubmed_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID>24827907</PMID>
+      <Article>
+        <Journal>
+          <JournalIssue><PubDate><Year>2014</Year></PubDate></JournalIssue>
+          <Title>Molecular Therapy</Title>
+        </Journal>
+        <ArticleTitle>A next-generation genetically attenuated parasite created by triple gene deletion.</ArticleTitle>
+        <Abstract>
+          <AbstractText Label="BACKGROUND">P52 and P36 are critical for liver stage development.</AbstractText>
+          <AbstractText Label="RESULTS">Triple knockout arrested in liver stage.</AbstractText>
+        </Abstract>
+        <AuthorList>
+          <Author><LastName>Mikolajczak</LastName><ForeName>Sebastian A</ForeName></Author>
+        </AuthorList>
+      </Article>
+    </MedlineCitation>
+    <PubmedData>
+      <ArticleIdList>
+        <ArticleId IdType="doi">10.1038/mt.2014.85</ArticleId>
+        <ArticleId IdType="pmc">PMC4435496</ArticleId>
+      </ArticleIdList>
+    </PubmedData>
+  </PubmedArticle>
+</PubmedArticleSet>"""
+    respx.get(_EPMC_SEARCH).mock(side_effect=httpx.ReadTimeout("EPMC timed out"))
+    respx.get(f"{_OPENALEX_PMID}{pmid}").respond(status_code=404)
+    respx.get(
+        _NCBI_EFETCH, params={"db": "pubmed", "id": pmid, "retmode": "xml"}
+    ).respond(text=pubmed_xml)
+    respx.get(
+        "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4435496/fullTextXML"
+    ).respond(status_code=404)
+    respx.get(
+        _NCBI_EFETCH, params={"db": "pmc", "id": "PMC4435496", "retmode": "xml"}
+    ).respond(status_code=404)
+
+    result = await read_paper(pmid)
+
+    assert result.status == "abstract_only"
+    assert result.source == "pubmed_metadata"
+    assert result.title == (
+        "A next-generation genetically attenuated parasite created by triple gene deletion."
+    )
+    assert result.doi == "10.1038/mt.2014.85"
+    assert result.pmcid == "PMC4435496"
+    assert result.year == 2014
+    assert result.journal == "Molecular Therapy"
+    assert len(result.sections) == 1
+    assert (
+        "BACKGROUND: P52 and P36 are critical for liver stage development."
+        in result.sections[0].text
+    )
+    assert (
+        "RESULTS: Triple knockout arrested in liver stage." in result.sections[0].text
+    )
+    assert len(result.sources) == 1
+    assert result.sources[0].title == result.title
+
+
+@respx.mock
+async def test_read_paper_not_found_emits_no_bare_url_source() -> None:
+    respx.get(_EPMC_SEARCH).respond(json={"resultList": {"result": []}})
+    respx.get(f"{_OPENALEX_PMID}99999999").respond(status_code=404)
+    respx.get(
+        _NCBI_EFETCH, params={"db": "pubmed", "id": "99999999", "retmode": "xml"}
+    ).respond(text="<PubmedArticleSet></PubmedArticleSet>")
+
+    pmid_result = await read_paper("99999999")
+    assert pmid_result.status == "not_found"
+    assert pmid_result.sources == []
+
+    doi = "10.9999/unknown-paper"
+    respx.get(f"{_OPENALEX_DOI}{doi}").respond(status_code=404)
+    doi_result = await read_paper(doi)
+    assert doi_result.status == "not_found"
+    assert doi_result.sources == []

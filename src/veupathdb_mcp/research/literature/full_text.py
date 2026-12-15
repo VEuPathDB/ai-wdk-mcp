@@ -186,6 +186,7 @@ class _PaperMetadata:
     abstract: str | None = None
     is_open_access: str | None = None
     canonical_url: str | None = None
+    metadata_source: str = ""
     oa_html_urls: list[str] = field(default_factory=list)
 
 
@@ -255,8 +256,30 @@ class _OAOpenAccessInfo(BaseModel):
     oa_url: str | None = None
 
 
+class _OAIds(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    doi: str | None = None
+    pmid: str | None = None
+    pmcid: str | None = None
+
+
 class _OpenAlexFullWork(OpenAlexRawWork):
+    ids: _OAIds | None = None
     open_access: _OAOpenAccessInfo | None = None
+
+
+def _normalize_pmcid(raw: str | None) -> str | None:
+    """Normalize a bare PMC numeric or PMC-prefixed URL/ID to ``PMC<digits>``."""
+    trimmed = (raw or "").strip()
+    if not trimmed:
+        return None
+    pmc_match = _PMCID_RE.search(trimmed)
+    if pmc_match:
+        return pmc_match.group(1).upper()
+    digits_match = re.search(r"/pmc/articles/(\d+)/?$", trimmed, re.IGNORECASE)
+    if digits_match:
+        return f"PMC{digits_match.group(1)}"
+    return None
 
 
 def _clean_doi(candidate: str) -> str:
@@ -327,7 +350,10 @@ def _apply_epmc_hit(meta: _PaperMetadata, hit: _EpmcHit) -> None:
     meta.pmid = meta.pmid or hit.pmid
     meta.pmcid = meta.pmcid or (hit.pmcid.upper() if hit.pmcid else None)
     if hit.abstract_text:
-        meta.abstract = strip_tags(hit.abstract_text) or meta.abstract
+        abstract = strip_tags(hit.abstract_text)
+        if abstract:
+            meta.abstract = abstract
+            meta.metadata_source = meta.metadata_source or "europepmc_metadata"
     meta.is_open_access = hit.is_open_access or meta.is_open_access
     urls = hit.full_text_url_list.full_text_url if hit.full_text_url_list else []
     for entry in urls:
@@ -363,12 +389,13 @@ async def _lookup_epmc_metadata(
         _apply_epmc_hit(meta, envelope.result_list.result[0])
 
 
-async def _lookup_openalex_oa(
-    client: httpx.AsyncClient, doi: str | None, meta: _PaperMetadata
-) -> None:
-    if not doi:
+async def _lookup_openalex_oa(client: httpx.AsyncClient, meta: _PaperMetadata) -> None:
+    if meta.doi:
+        url = f"https://api.openalex.org/works/https://doi.org/{meta.doi}"
+    elif meta.pmid:
+        url = f"https://api.openalex.org/works/pmid:{meta.pmid}"
+    else:
         return
-    url = f"https://api.openalex.org/works/https://doi.org/{doi}"
     try:
         resp = await client.get(url, follow_redirects=True)
         resp.raise_for_status()
@@ -384,19 +411,133 @@ def _apply_openalex_work(meta: _PaperMetadata, work: _OpenAlexFullWork) -> None:
     meta.title = meta.title or parsed_work.title
     if meta.year is None:
         meta.year = parsed_work.year
+    meta.doi = meta.doi or parsed_work.doi
     meta.journal = meta.journal or parsed_work.journal_title
     meta.authors = meta.authors or parsed_work.authors
-    meta.abstract = meta.abstract or parsed_work.abstract
+    if not meta.abstract and parsed_work.abstract:
+        meta.abstract = parsed_work.abstract
+        meta.metadata_source = meta.metadata_source or "openalex_metadata"
+    if not meta.pmcid:
+        meta.pmcid = _normalize_pmcid(work.ids.pmcid if work.ids else None)
     if work.open_access and work.open_access.is_oa:
         meta.is_open_access = meta.is_open_access or "Y"
         _add_unique_url(meta.oa_html_urls, work.open_access.oa_url)
-        pmcid_match = _PMCID_RE.search(work.open_access.oa_url or "")
-        if pmcid_match and not meta.pmcid:
-            meta.pmcid = pmcid_match.group(1).upper()
+        if not meta.pmcid:
+            meta.pmcid = _normalize_pmcid(work.open_access.oa_url)
     loc = work.primary_location
     if loc and loc.is_oa:
         meta.is_open_access = meta.is_open_access or "Y"
         _add_unique_url(meta.oa_html_urls, loc.landing_page_url)
+
+
+def _pubmed_year(article: _XmlNode) -> int | None:
+    year_el = article.find(".//JournalIssue/PubDate/Year")
+    if year_el is not None:
+        text = _element_text(year_el)
+        if text.isdigit():
+            return int(text)
+    medline_el = article.find(".//JournalIssue/PubDate/MedlineDate")
+    if medline_el is not None:
+        match = re.search(r"\b(19\d{2}|20\d{2})\b", _element_text(medline_el))
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def _pubmed_text(article: _XmlNode, path: str) -> str:
+    node = article.find(path)
+    return _element_text(node) if node is not None else ""
+
+
+def _pubmed_authors(article: _XmlNode) -> list[str]:
+    names: list[str] = []
+    for author in article.findall(".//Article/AuthorList/Author"):
+        last = author.find("LastName")
+        fore = author.find("ForeName")
+        if fore is None:
+            fore = author.find("Initials")
+        joined = " ".join(
+            part
+            for part in (
+                _element_text(fore) if fore is not None else "",
+                _element_text(last) if last is not None else "",
+            )
+            if part
+        )
+        if joined:
+            names.append(joined)
+    return names
+
+
+def _apply_pubmed_ids(article: _XmlNode, meta: _PaperMetadata) -> None:
+    for aid in article.findall(".//PubmedData/ArticleIdList/ArticleId"):
+        kind = aid.get("IdType", "").lower()
+        val = _element_text(aid)
+        if kind == "doi" and val and not meta.doi:
+            meta.doi = _clean_doi(val)
+        elif kind == "pmc" and val and not meta.pmcid:
+            meta.pmcid = _normalize_pmcid(val)
+
+
+def _pubmed_abstract(article: _XmlNode) -> str | None:
+    parts: list[str] = []
+    for sec in article.findall(".//Article/Abstract/AbstractText"):
+        body = _element_text(sec)
+        if not body:
+            continue
+        label = sec.get("Label", "").strip()
+        parts.append(f"{label}: {body}" if label else body)
+    return " ".join(parts) if parts else None
+
+
+def _parse_pubmed_article(xml_text: str, meta: _PaperMetadata) -> None:
+    """Populate missing metadata and abstract from PubMed ``efetch`` XML."""
+    try:
+        root = cast("_XmlNode", fromstring(xml_text))
+    except (ParseError, DefusedXmlException, ValueError, TypeError) as exc:
+        logger.debug("PubMed XML parse skipped", error=str(exc))
+        return
+    article = root.find(".//PubmedArticle")
+    if article is None:
+        return
+    meta.title = meta.title or _pubmed_text(article, ".//Article/ArticleTitle")
+    if meta.year is None:
+        meta.year = _pubmed_year(article)
+    meta.journal = meta.journal or (
+        _pubmed_text(article, ".//Article/Journal/Title") or None
+    )
+    meta.authors = meta.authors or _pubmed_authors(article)
+    _apply_pubmed_ids(article, meta)
+    if not meta.abstract and (abstract := _pubmed_abstract(article)):
+        meta.abstract = abstract
+        meta.metadata_source = meta.metadata_source or "pubmed_metadata"
+
+
+async def _lookup_pubmed_metadata(
+    client: httpx.AsyncClient, meta: _PaperMetadata
+) -> None:
+    if not meta.pmid:
+        return
+    needs_meta = (
+        not meta.title
+        or (not meta.abstract and not meta.pmcid)
+        or (not meta.pmcid and not meta.doi)
+    )
+    if not needs_meta:
+        return
+    url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+    try:
+        resp = await client.get(
+            url,
+            params={"db": "pubmed", "id": meta.pmid, "retmode": "xml"},
+            follow_redirects=True,
+        )
+        resp.raise_for_status()
+        body = resp.text or ""
+    except httpx.HTTPError as exc:
+        logger.debug("PubMed efetch lookup skipped", pmid=meta.pmid, error=str(exc))
+        return
+    _parse_pubmed_article(body, meta)
 
 
 def _local_tag(tag: str) -> str:
@@ -990,8 +1131,10 @@ def _canonical_url(meta: _PaperMetadata, parsed: ParsedPaperId) -> str | None:
     return parsed.url
 
 
-def _make_sources(meta: _PaperMetadata, url: str | None) -> list[SourceRef]:
-    if not url:
+def _make_sources(
+    meta: _PaperMetadata, url: str | None, *, status: PaperAccessStatus
+) -> list[SourceRef]:
+    if status == "not_found" or not url:
         return []
     cid = _new_citation_id("paper")
     Citation(
@@ -1083,6 +1226,26 @@ async def _fetch_epmc_xml_sections(
     return extract_jats_sections(body)
 
 
+async def _fetch_ncbi_pmc_xml_sections(
+    client: httpx.AsyncClient, pmcid: str | None
+) -> list[PaperSectionOut]:
+    if not pmcid:
+        return []
+    url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+    try:
+        resp = await client.get(
+            url,
+            params={"db": "pmc", "id": pmcid, "retmode": "xml"},
+            follow_redirects=True,
+        )
+        resp.raise_for_status()
+        body = resp.text or ""
+    except httpx.HTTPError as exc:
+        logger.debug("NCBI PMC efetch unavailable", pmcid=pmcid, error=str(exc))
+        return []
+    return extract_jats_sections(body)
+
+
 async def _fetch_oa_html_sections(
     client: httpx.AsyncClient, candidate_urls: list[str]
 ) -> tuple[list[PaperSectionOut], str | None, list[PageFailureReason]]:
@@ -1152,7 +1315,7 @@ def _build_read_output(
         available_sections=available,
         sections=selected,
         truncated=truncated,
-        sources=_make_sources(meta, url),
+        sources=_make_sources(meta, url, status=status),
         guidance=_guidance_for_status(
             status=status,
             truncated=truncated,
@@ -1205,7 +1368,8 @@ class FullTextPaperService:
             timeout=self._timeout, headers={"User-Agent": API_USER_AGENT}
         ) as client:
             await _lookup_epmc_metadata(client, parsed, meta)
-            await _lookup_openalex_oa(client, meta.doi, meta)
+            await _lookup_openalex_oa(client, meta)
+            await _lookup_pubmed_metadata(client, meta)
             _add_unique_url(meta.oa_html_urls, parsed.url)
             return await self._resolve_sections(client, read_query, meta)
 
@@ -1223,6 +1387,15 @@ class FullTextPaperService:
                 status="full_text",
                 source="europepmc_xml",
                 all_sections=_merge_abstract(xml_sections, meta.abstract),
+            )
+        ncbi_sections = await _fetch_ncbi_pmc_xml_sections(client, meta.pmcid)
+        if ncbi_sections:
+            return _build_read_output(
+                read_query,
+                meta,
+                status="full_text",
+                source="ncbi_pmc_xml",
+                all_sections=_merge_abstract(ncbi_sections, meta.abstract),
             )
         html_sections, fetched_url, reasons = await _fetch_oa_html_sections(
             client, meta.oa_html_urls
@@ -1251,6 +1424,6 @@ class FullTextPaperService:
             read_query,
             meta,
             status=status,
-            source="europepmc_metadata" if meta.abstract else "",
+            source=meta.metadata_source if meta.abstract else "",
             all_sections=fallback,
         )
