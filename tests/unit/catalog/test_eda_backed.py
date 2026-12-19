@@ -10,6 +10,7 @@ from veupathdb.wdk import WDKParameter, WDKSearch, WDKStringParam
 
 from veupathdb_mcp.catalog import eda_backed, search_inspection
 from veupathdb_mcp.catalog.eda_backed import (
+    EdaBackedSearch,
     eda_backed_guidance,
     eda_backed_search,
     is_eda_backed,
@@ -282,6 +283,21 @@ def test_the_inert_search_guidance_says_the_spec_is_never_read() -> None:
     )
     assert described is not None
     assert "never reads it" in eda_backed_guidance(described)
+
+
+def test_the_guidance_names_the_default_dataset_id() -> None:
+    described = EdaBackedSearch(
+        search_name="GenesByRNASeqXDESeq",
+        display_name="RNASeq X",
+        query_name="GenesByEdaVizWithCompute",
+        notebook_type="differentialexpression",
+        reads_the_spec=True,
+        needs_dataset_id=True,
+        is_compute_backed=True,
+        default_dataset_id="DS_123abc",
+    )
+
+    assert "Dataset id: DS_123abc." in eda_backed_guidance(described)
 
 
 def _stub_definition(monkeypatch: pytest.MonkeyPatch, definition: WDKSearch) -> None:

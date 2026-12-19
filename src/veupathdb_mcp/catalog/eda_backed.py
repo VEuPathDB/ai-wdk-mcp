@@ -118,6 +118,8 @@ def eda_backed_guidance(search: EdaBackedSearch) -> str:
             "filters are set and its subset is previewed."
         ),
     ]
+    if search.default_dataset_id:
+        lines.append(f"Dataset id: {search.default_dataset_id}.")
     if search.is_compute_backed:
         lines.append(
             "This search exports the genes that pass a volcano plot's "
